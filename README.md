@@ -54,7 +54,7 @@
 
 ### 1. النشر التلقائي عبر GitHub
 عند رفع التغييرات (`git push`) إلى فرع `main` أو `master` أو إنشاء وسم إصدار (`v*`):
-1. يقوم GitHub Actions تلقائياً بتثبيت **JDK 21** و **Android SDK** و **Node.js 20**.
+1. يقوم GitHub Actions تلقائياً بتثبيت **JDK 21** و **Android SDK** و **Node.js 22** على بيئة `ubuntu-24.04`.
 2. يبني تطبيق الويب عبر `npm run build` ويزامن ملفات الأندرويد عبر `npx cap sync android`.
 3. ينفذ `./gradlew assembleDebug` لإنتاج حزمة التصحيح `.apk`.
 4. يرفع الملفين `DocuScan-PDFStudio-debug.apk` و `app-debug.apk` إلى:

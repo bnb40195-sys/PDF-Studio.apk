@@ -49,13 +49,87 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK (API 36)
-        uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platform-tools
-            platforms;android-36
-            build-tools;36.0.0
-          accept-android-sdk-licenses: true
+        shell: bash
+        run: |
+          set -eo pipefail
+
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_DIR" ]; then
+            SDK_DIR="$HOME/android-sdk"
+            mkdir -p "$SDK_DIR"
+          fi
+
+          # Fix ownership if preinstalled SDK is owned by root
+          if command -v sudo >/dev/null 2>&1; then
+            sudo chown -R "$(id -u):$(id -g)" "$SDK_DIR" 2>/dev/null || true
+          fi
+          chmod -R u+rwX "$SDK_DIR" 2>/dev/null || true
+
+          # Locate sdkmanager or bootstrap Android command-line tools if missing
+          find_sdkmanager() {
+            for candidate in \
+              "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
+              "$SDK_DIR"/cmdline-tools/*/bin/sdkmanager \
+              "$SDK_DIR/tools/bin/sdkmanager"; do
+              if [ -x "$candidate" ]; then
+                echo "$candidate"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          SDKMGR="$(find_sdkmanager || true)"
+          if [ -z "$SDKMGR" ]; then
+            echo "sdkmanager not found; downloading Android command-line tools..."
+            TMP_ZIP="/tmp/cmdline-tools.zip"
+            curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o "$TMP_ZIP"
+            mkdir -p "$SDK_DIR/cmdline-tools/tmp"
+            unzip -q -o "$TMP_ZIP" -d "$SDK_DIR/cmdline-tools/tmp"
+            rm -rf "$SDK_DIR/cmdline-tools/latest"
+            mv "$SDK_DIR/cmdline-tools/tmp/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            rm -rf "$SDK_DIR/cmdline-tools/tmp" "$TMP_ZIP"
+            chmod +x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+            SDKMGR="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          echo "Using SDK_DIR: $SDK_DIR"
+          echo "Using sdkmanager: $SDKMGR"
+
+          # Pre-accept standard Android SDK licenses and run sdkmanager --licenses safely
+          mkdir -p "$SDK_DIR/licenses"
+          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n" > "$SDK_DIR/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
+          printf "\nd975f751698a77b662f1254ddbeed3901e976f5a\n" > "$SDK_DIR/licenses/intel-android-extra-license"
+
+          set +o pipefail
+          yes | "$SDKMGR" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+          set -o pipefail
+
+          # Install required API 36 SDK components cleanly
+          set +o pipefail
+          yes | "$SDKMGR" --sdk_root="$SDK_DIR" --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
+          INSTALL_RC=$?
+          set -o pipefail
+          if [ "$INSTALL_RC" -ne 0 ]; then
+            echo "Retrying sdkmanager install without piped yes..."
+            "$SDKMGR" --sdk_root="$SDK_DIR" --install \
+              "platform-tools" \
+              "platforms;android-36" \
+              "build-tools;36.0.0"
+          fi
+
+          # Persist environment variables, PATH, and android/local.properties
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMGR")" >> "$GITHUB_PATH"
+          echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
+          echo "sdk.dir=$SDK_DIR" > android/local.properties
+
+          "$SDKMGR" --sdk_root="$SDK_DIR" --list_installed | head -n 40 || true
 
       - name: Set up Gradle Cache
         uses: gradle/actions/setup-gradle@v6

@@ -19,9 +19,11 @@ export const Header: React.FC<{ onTriggerScan?: () => void }> = ({ onTriggerScan
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
         {/* Zone 1: Brand Wordmark */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center text-white shadow-sm">
-            <ScanLine className="w-5 h-5" />
-          </div>
+          <img
+            src="/app-logo.svg"
+            alt="DocuScan & PDF Studio Logo"
+            className="w-9 h-9 rounded-lg shadow-sm shrink-0 object-cover"
+          />
           <button 
             onClick={() => setActiveTab('scanner')} 
             className="text-left font-bold text-lg tracking-tight whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"

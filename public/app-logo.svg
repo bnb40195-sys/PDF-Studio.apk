@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="40" y1="24" x2="472" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="52%" stop-color="#064E3B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="pageGrad" x1="164" y1="120" x2="348" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#ECFDF5"/>
+    </linearGradient>
+    <linearGradient id="beamGrad" x1="112" y1="264" x2="400" y2="264" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0"/>
+      <stop offset="18%" stop-color="#34D399"/>
+      <stop offset="50%" stop-color="#A7F3D0"/>
+      <stop offset="82%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded app badge -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgGrad)"/>
+  <rect x="22" y="22" width="468" height="468" rx="106" stroke="#34D399" stroke-opacity="0.28" stroke-width="4"/>
+
+  <!-- Scanner viewfinder corner brackets -->
+  <path d="M112 168V124C112 117.373 117.373 112 124 112H168" stroke="#34D399" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M344 112H388C394.627 112 400 117.373 400 124V168" stroke="#34D399" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M168 400H124C117.373 400 112 394.627 112 388V344" stroke="#34D399" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M400 344V388C400 394.627 394.627 400 388 400H344" stroke="#34D399" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Folded document sheet -->
+  <path d="M174 140C165.163 140 158 147.163 158 156V356C158 364.837 165.163 372 174 372H338C346.837 372 354 364.837 354 356V208L286 140H174Z" fill="url(#pageGrad)"/>
+  <path d="M286 140V192C286 200.837 293.163 208 302 208H354L286 140Z" fill="#6EE7B7"/>
+
+  <!-- Document text lines -->
+  <rect x="190" y="196" width="74" height="14" rx="7" fill="#065F46" fill-opacity="0.22"/>
+  <rect x="190" y="226" width="132" height="14" rx="7" fill="#065F46" fill-opacity="0.22"/>
+  <rect x="190" y="294" width="132" height="14" rx="7" fill="#065F46" fill-opacity="0.18"/>
+  <rect x="190" y="324" width="84" height="14" rx="7" fill="#065F46" fill-opacity="0.18"/>
+
+  <!-- Accent PDF stamp pill -->
+  <rect x="292" y="318" width="38" height="24" rx="8" fill="#10B981"/>
+  <circle cx="311" cy="330" r="5" fill="#FFFFFF"/>
+
+  <!-- Active laser scan beam -->
+  <rect x="108" y="253" width="296" height="24" rx="12" fill="#10B981" fill-opacity="0.28"/>
+  <rect x="108" y="259" width="296" height="12" rx="6" fill="url(#beamGrad)"/>
+</svg>

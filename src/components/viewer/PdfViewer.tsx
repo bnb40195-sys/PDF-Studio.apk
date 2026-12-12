@@ -1,26 +1,29 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  FolderOpen, 
-  Upload, 
-  ZoomIn, 
-  ZoomOut, 
-  ChevronLeft, 
-  ChevronRight, 
-  Download, 
-  Printer, 
-  FileText, 
-  Sparkles, 
-  Layers, 
+import {
+  Upload,
+  ZoomIn,
+  ZoomOut,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Printer,
+  Layers,
   Stamp,
-  Maximize2,
   RefreshCw,
   ScanLine,
-  Smartphone
+  Share2,
+  Search,
+  RotateCw,
+  Columns2,
+  MoreVertical,
+  Pencil,
+  FileDown,
+  X,
+  FilePlus,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { createSampleDemoPdf, watermarkExternalPdf } from '../../utils/pdfGenerator';
 import { ScannedPage } from '../../types';
-import { ExternalPathPickerModal } from '../common/ExternalPathPickerModal';
 
 declare global {
   interface Window {
@@ -28,15 +31,20 @@ declare global {
   }
 }
 
-export const PdfViewer: React.FC = () => {
-  const { 
-    openedPdf, 
-    setOpenedPdf, 
-    currentTheme, 
-    t, 
-    showToast, 
-    addScannedPages, 
-    setActiveTab 
+interface PdfViewerProps {
+  onBack?: () => void;
+  onEditInCreator?: () => void;
+}
+
+export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator }) => {
+  const {
+    openedPdf,
+    setOpenedPdf,
+    currentTheme,
+    t,
+    showToast,
+    addScannedPages,
+    setActiveTab,
   } = useApp();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -45,14 +53,20 @@ export const PdfViewer: React.FC = () => {
   const [pdfDoc, setPdfDoc] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
-  const [scale, setScale] = useState<number>(1.25);
+  const [scale, setScale] = useState<number>(1.2);
+  const [rotation, setRotation] = useState<number>(0);
+  const [fitWidth, setFitWidth] = useState<boolean>(true);
   const [isRendering, setIsRendering] = useState<boolean>(false);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [thumbnails, setThumbnails] = useState<Record<number, string>>({});
+
+  const [showSearchBar, setShowSearchBar] = useState<boolean>(false);
+  const [jumpPageInput, setJumpPageInput] = useState<string>('1');
+  const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
+  const [showEditSheet, setShowEditSheet] = useState<boolean>(false);
   const [showWatermarkModal, setShowWatermarkModal] = useState<boolean>(false);
   const [watermarkInput, setWatermarkInput] = useState<string>('ORIGINAL COPY');
-  const [showExternalPathModal, setShowExternalPathModal] = useState<boolean>(false);
+  const [isImportingAll, setIsImportingAll] = useState<boolean>(false);
 
-  // Handle external PDF file selection
   const handleFileChange = async (file: File) => {
     if (!file || file.type !== 'application/pdf') {
       showToast('يرجى اختيار ملف بصيغة PDF صالحة', 'warning');
@@ -72,6 +86,7 @@ export const PdfViewer: React.FC = () => {
       });
 
       setCurrentPage(1);
+      setRotation(0);
       showToast(`تم فتح الملف: ${file.name}`, 'success');
     } catch (err) {
       console.error('Failed reading PDF file', err);
@@ -79,26 +94,24 @@ export const PdfViewer: React.FC = () => {
     }
   };
 
-  // Load sample demo PDF
   const handleLoadDemoPdf = async () => {
     try {
       const { blob, url } = await createSampleDemoPdf();
       const arrayBuffer = await blob.arrayBuffer();
       setOpenedPdf({
-        name: 'Official_Audit_Report_2026.pdf',
+        name: 'User_Guide.pdf',
         size: blob.size,
         url,
         arrayBuffer,
       });
       setCurrentPage(1);
-      showToast('تم تحميل الملف التجريبي بنجاح', 'success');
+      setRotation(0);
     } catch (err) {
       console.error(err);
       showToast(t.common.error, 'error');
     }
   };
 
-  // Auto load demo PDF on mount if none is opened
   useEffect(() => {
     if (!openedPdf) {
       handleLoadDemoPdf();
@@ -110,31 +123,73 @@ export const PdfViewer: React.FC = () => {
     if (!openedPdf?.url) {
       setPdfDoc(null);
       setTotalPages(1);
+      setThumbnails({});
       return;
     }
 
+    setThumbnails({});
     if (window.pdfjsLib) {
-      window.pdfjsLib.getDocument(openedPdf.url).promise.then((loadedPdf: any) => {
-        setPdfDoc(loadedPdf);
-        setTotalPages(loadedPdf.numPages);
-        setCurrentPage(1);
-      }).catch((err: any) => {
-        console.warn('PDF.js render error, fallback to iframe viewer', err);
-      });
+      window.pdfjsLib
+        .getDocument(openedPdf.url)
+        .promise.then((loadedPdf: any) => {
+          setPdfDoc(loadedPdf);
+          setTotalPages(loadedPdf.numPages);
+          setCurrentPage(1);
+          setJumpPageInput('1');
+        })
+        .catch((err: any) => {
+          console.warn('PDF.js render error, fallback to iframe viewer', err);
+        });
     }
   }, [openedPdf]);
 
-  // Render current page onto canvas
+  // Generate page thumbnails progressively for bottom strip
+  useEffect(() => {
+    if (!pdfDoc) return;
+    let cancelled = false;
+
+    const renderThumbs = async () => {
+      const maxThumbs = Math.min(pdfDoc.numPages, 40);
+      for (let p = 1; p <= maxThumbs; p++) {
+        if (cancelled) break;
+        try {
+          const page = await pdfDoc.getPage(p);
+          const viewport = page.getViewport({ scale: 0.25 });
+          const offscreen = document.createElement('canvas');
+          offscreen.width = viewport.width;
+          offscreen.height = viewport.height;
+          const ctx = offscreen.getContext('2d');
+          if (ctx) {
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            const thumbUrl = offscreen.toDataURL('image/jpeg', 0.72);
+            if (!cancelled) {
+              setThumbnails((prev) => ({ ...prev, [p]: thumbUrl }));
+            }
+          }
+        } catch (err) {
+          console.warn('Thumbnail render skip', p, err);
+        }
+      }
+    };
+
+    renderThumbs();
+    return () => {
+      cancelled = true;
+    };
+  }, [pdfDoc]);
+
+  // Render active page onto main canvas
   useEffect(() => {
     if (!pdfDoc || !canvasRef.current) return;
 
     let isCancelled = false;
     setIsRendering(true);
+    setJumpPageInput(String(currentPage));
 
     pdfDoc.getPage(currentPage).then((page: any) => {
       if (isCancelled) return;
 
-      const viewport = page.getViewport({ scale });
+      const viewport = page.getViewport({ scale, rotation });
       const canvas = canvasRef.current;
       if (!canvas) return;
 
@@ -144,22 +199,21 @@ export const PdfViewer: React.FC = () => {
       canvas.height = viewport.height;
       canvas.width = viewport.width;
 
-      const renderContext = {
-        canvasContext: context,
-        viewport: viewport,
-      };
-
-      page.render(renderContext).promise.then(() => {
-        if (!isCancelled) setIsRendering(false);
-      });
+      page
+        .render({
+          canvasContext: context,
+          viewport,
+        })
+        .promise.then(() => {
+          if (!isCancelled) setIsRendering(false);
+        });
     });
 
     return () => {
       isCancelled = true;
     };
-  }, [pdfDoc, currentPage, scale]);
+  }, [pdfDoc, currentPage, scale, rotation]);
 
-  // Save current page as image
   const handleSavePageAsImage = () => {
     if (!canvasRef.current) return;
     const dataUrl = canvasRef.current.toDataURL('image/png');
@@ -170,9 +224,42 @@ export const PdfViewer: React.FC = () => {
     a.click();
     document.body.removeChild(a);
     showToast('تم حفظ الصفحة كصورة عالية الدقة', 'success');
+    setShowMoreMenu(false);
   };
 
-  // Send current page to scanner for enhancement
+  const handleDownloadPdf = () => {
+    if (!openedPdf?.url) return;
+    const a = document.createElement('a');
+    a.href = openedPdf.url;
+    a.download = openedPdf.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('تم بدء تنزيل الملف', 'success');
+    setShowMoreMenu(false);
+  };
+
+  const handleSharePdf = async () => {
+    if (!openedPdf) return;
+    try {
+      if (navigator.share && openedPdf.arrayBuffer) {
+        const file = new File([openedPdf.arrayBuffer], openedPdf.name, {
+          type: 'application/pdf',
+        });
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({
+            title: openedPdf.name,
+            files: [file],
+          });
+          return;
+        }
+      }
+      handleDownloadPdf();
+    } catch (err) {
+      console.warn('Share cancelled or unavailable', err);
+    }
+  };
+
   const handleSendToScanner = () => {
     if (!canvasRef.current) return;
     const dataUrl = canvasRef.current.toDataURL('image/jpeg', 0.95);
@@ -192,11 +279,11 @@ export const PdfViewer: React.FC = () => {
 
     addScannedPages([newScannedPage]);
     showToast('تم إرسال الصفحة للماسح الضوئي للتنقية والتعديل', 'success');
+    setShowEditSheet(false);
+    setShowMoreMenu(false);
     setActiveTab('scanner');
   };
 
-  // Import all pages of the PDF to the Document Scanner
-  const [isImportingAll, setIsImportingAll] = useState(false);
   const handleImportAllPages = async () => {
     if (!pdfDoc) return;
     setIsImportingAll(true);
@@ -232,6 +319,8 @@ export const PdfViewer: React.FC = () => {
 
       addScannedPages(importedList);
       showToast(`تم استيراد كافة الصفحات (${importedList.length} صفحة) إلى الماسح الضوئي!`, 'success');
+      setShowEditSheet(false);
+      setShowMoreMenu(false);
       setActiveTab('scanner');
     } catch (err) {
       console.error('Failed importing all pages', err);
@@ -241,11 +330,18 @@ export const PdfViewer: React.FC = () => {
     }
   };
 
-  // Add watermark and download
   const handleApplyWatermark = async () => {
     if (!openedPdf?.arrayBuffer) return;
     try {
-      const { url } = await watermarkExternalPdf(openedPdf.arrayBuffer, watermarkInput);
+      const { blob, url } = await watermarkExternalPdf(openedPdf.arrayBuffer, watermarkInput);
+      const updatedBuffer = await blob.arrayBuffer();
+      setOpenedPdf({
+        name: `watermarked_${openedPdf.name}`,
+        size: blob.size,
+        url,
+        arrayBuffer: updatedBuffer,
+      });
+
       const a = document.createElement('a');
       a.href = url;
       a.download = `watermarked_${openedPdf.name}`;
@@ -260,231 +356,440 @@ export const PdfViewer: React.FC = () => {
     }
   };
 
+  const handleJumpPageSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = parseInt(jumpPageInput, 10);
+    if (!isNaN(num)) {
+      const clamped = Math.max(1, Math.min(totalPages, num));
+      setCurrentPage(clamped);
+    }
+  };
+
+  const progressPercent = totalPages > 0 ? Math.min(100, Math.max(5, (currentPage / totalPages) * 100)) : 100;
+  const isLightMode = currentTheme.mode === 'light';
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${currentTheme.textPrimaryClass}`}>
-            {t.viewer.title}
-          </h1>
-          <p className={`mt-1 text-xs sm:text-sm ${currentTheme.textMutedClass}`}>
-            {t.viewer.subtitle}
-          </p>
+    <div className={`flex flex-col min-h-[calc(100vh-8.5rem)] rounded-2xl overflow-hidden border ${currentTheme.borderClass} ${isLightMode ? 'bg-white text-slate-900' : 'bg-slate-950 text-white'}`}>
+      <input
+        type="file"
+        ref={fileInputRef}
+        accept="application/pdf"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
+          e.target.value = '';
+        }}
+      />
+
+      {/* Top Reader Toolbar (matching screenshot 5) */}
+      <div className={`flex items-center justify-between px-3 sm:px-5 py-3 border-b ${isLightMode ? 'bg-white border-slate-200 text-slate-800' : 'bg-slate-900 border-slate-800 text-slate-100'}`}>
+        {/* Right side in RTL: Back arrow + Doc title */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="w-9 h-9 rounded-full hover:bg-slate-500/15 flex items-center justify-center transition-colors shrink-0"
+              title="رجوع"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+          )}
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-bold truncate max-w-[160px] sm:max-w-xs">
+              {openedPdf?.name || 'document.pdf'}
+            </p>
+            <p className="text-[10px] text-slate-400">
+              {currentPage} / {totalPages} {t.common.pages}
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <input
-            type="file"
-            ref={fileInputRef}
-            accept="application/pdf"
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
+        {/* Left side in RTL: Share, Search, Rotate, Fit/Layout, More (⋮) */}
+        <div className="flex items-center gap-1 sm:gap-2 relative">
+          <button
+            type="button"
+            onClick={handleSharePdf}
+            className="w-9 h-9 rounded-full hover:bg-slate-500/15 flex items-center justify-center transition-colors"
+            title="مشاركة"
+          >
+            <Share2 className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowSearchBar((prev) => !prev)}
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+              showSearchBar ? 'bg-red-600/15 text-red-500' : 'hover:bg-slate-500/15'
+            }`}
+            title="الانتقال إلى صفحة وتكبير"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setRotation((prev) => (prev + 90) % 360)}
+            className="w-9 h-9 rounded-full hover:bg-slate-500/15 flex items-center justify-center transition-colors"
+            title="تدوير الصفحة 90 درجة"
+          >
+            <RotateCw className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFitWidth((prev) => !prev);
+              setScale((prev) => (prev > 1.1 ? 1.0 : 1.35));
             }}
-          />
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex items-center gap-2 transition-all active:scale-95"
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+              !fitWidth ? 'bg-red-600/15 text-red-500' : 'hover:bg-slate-500/15'
+            }`}
+            title="تبديل ملاءمة العرض"
           >
-            <Upload className="w-4 h-4" />
-            <span>رفع ملف إلى هاتف</span>
+            <Columns2 className="w-5 h-5" />
           </button>
 
           <button
             type="button"
-            onClick={() => setShowExternalPathModal(true)}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-2 transition-all shadow-sm active:scale-95`}
+            onClick={() => setShowMoreMenu((prev) => !prev)}
+            className="w-9 h-9 rounded-full hover:bg-slate-500/15 flex items-center justify-center transition-colors"
+            title="خيارات إضافية"
           >
-            <Smartphone className="w-4 h-4 text-emerald-400" />
-            <span>إختيار مسارات ملفات PDF من الهاتف</span>
+            <MoreVertical className="w-5 h-5" />
           </button>
 
-          {!openedPdf && (
-            <button
-              onClick={handleLoadDemoPdf}
-              className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-2 transition-all`}
+          {/* More Dropdown */}
+          {showMoreMenu && (
+            <div
+              className={`absolute left-0 top-11 z-40 w-56 rounded-2xl border shadow-2xl p-1.5 space-y-0.5 ${
+                isLightMode
+                  ? 'bg-white border-slate-200 text-slate-800'
+                  : 'bg-slate-900 border-slate-700 text-slate-100'
+              }`}
             >
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-              <span>ملف PDF تجريبي</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMoreMenu(false);
+                  fileInputRef.current?.click();
+                }}
+                className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right"
+              >
+                <Upload className="w-4 h-4 text-red-500" />
+                <span>فتح ملف PDF آخر</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMoreMenu(false);
+                  setShowWatermarkModal(true);
+                }}
+                className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right"
+              >
+                <Stamp className="w-4 h-4 text-purple-500" />
+                <span>إضافة علامة مائية</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSavePageAsImage}
+                className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right"
+              >
+                <Download className="w-4 h-4 text-emerald-500" />
+                <span>حفظ الصفحة كصورة</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSendToScanner}
+                className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right"
+              >
+                <ScanLine className="w-4 h-4 text-sky-500" />
+                <span>إرسال الصفحة للماسح</span>
+              </button>
+              {totalPages > 1 && (
+                <button
+                  type="button"
+                  onClick={handleImportAllPages}
+                  disabled={isImportingAll}
+                  className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right disabled:opacity-50"
+                >
+                  <Layers className="w-4 h-4 text-amber-500" />
+                  <span>{isImportingAll ? 'جاري الاستيراد...' : `استيراد كل الصفحات (${totalPages})`}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right"
+              >
+                <FileDown className="w-4 h-4 text-red-500" />
+                <span>تنزيل ملف PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMoreMenu(false);
+                  if (openedPdf?.url) window.print();
+                }}
+                className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right"
+              >
+                <Printer className="w-4 h-4 text-slate-400" />
+                <span>طباعة</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
 
-      {!openedPdf ? (
-        <div className="flex flex-col items-center justify-center p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center">
-          <p className="text-sm font-semibold text-slate-300 mb-4">
-            يرجى اختيار ملف PDF لبدء العرض والتعديل
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+      {/* Expandable Jump-to-page & Zoom Bar */}
+      {showSearchBar && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b text-xs ${
+            isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/80 border-slate-800'
+          }`}
+        >
+          <form onSubmit={handleJumpPageSubmit} className="flex items-center gap-2">
+            <span className="text-slate-400">صفحة:</span>
+            <input
+              type="number"
+              min={1}
+              max={totalPages}
+              value={jumpPageInput}
+              onChange={(e) => setJumpPageInput(e.target.value)}
+              className={`w-16 px-2 py-1 rounded-lg border text-center font-mono ${
+                isLightMode ? 'bg-white border-slate-300' : 'bg-slate-950 border-slate-700'
+              }`}
+            />
             <button
-              onClick={handleLoadDemoPdf}
-              className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg border ${currentTheme.borderClass} ${currentTheme.textPrimaryClass} hover:bg-white/10 flex items-center gap-2`}
+              type="submit"
+              className="px-3 py-1 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-500"
             >
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-              <span>فتح ملف تجريبي</span>
+              انتقال
+            </button>
+          </form>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setScale((prev) => Math.max(0.5, Number((prev - 0.15).toFixed(2))))}
+              className="p-1.5 rounded-lg border border-slate-500/30 hover:bg-slate-500/15"
+              title={t.viewer.zoomOut}
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <span className="font-mono w-12 text-center">{Math.round(scale * 100)}%</span>
+            <button
+              type="button"
+              onClick={() => setScale((prev) => Math.min(2.6, Number((prev + 0.15).toFixed(2))))}
+              className="p-1.5 rounded-lg border border-slate-500/30 hover:bg-slate-500/15"
+              title={t.viewer.zoomIn}
+            >
+              <ZoomIn className="w-4 h-4" />
             </button>
           </div>
         </div>
-      ) : (
-        /* PDF Reader Workspace */
-        <div className={`rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} p-5 space-y-4`}>
-          {/* Top PDF Controls Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/40">
-            {/* File info */}
-            <div className="flex items-center gap-3 min-w-0">
-              <FileText className="w-5 h-5 text-emerald-400 shrink-0" />
-              <div className="min-w-0">
-                <p className={`text-xs sm:text-sm font-bold truncate ${currentTheme.textPrimaryClass}`}>
-                  {openedPdf.name}
-                </p>
-                <span className={`text-[11px] ${currentTheme.textMutedClass}`}>
-                  {(openedPdf.size / 1024).toFixed(1)} KB · {totalPages} {t.common.pages}
-                </span>
+      )}
+
+      {/* Main Canvas Viewport */}
+      <div
+        className={`relative flex-1 min-h-[420px] sm:min-h-[540px] flex items-center justify-center p-4 sm:p-6 overflow-auto ${
+          isLightMode ? 'bg-slate-100/80' : 'bg-slate-950'
+        }`}
+        onClick={() => showMoreMenu && setShowMoreMenu(false)}
+      >
+        {/* Previous / Next Page Floating Arrows */}
+        {totalPages > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage <= 1}
+              className="fixed sm:absolute right-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/40 text-white hover:bg-black/65 flex items-center justify-center disabled:opacity-20 transition-all"
+              title={t.viewer.previousPage}
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage >= totalPages}
+              className="fixed sm:absolute left-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/40 text-white hover:bg-black/65 flex items-center justify-center disabled:opacity-20 transition-all"
+              title={t.viewer.nextPage}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          </>
+        )}
+
+        {openedPdf && pdfDoc ? (
+          <div className="relative shadow-2xl rounded-sm overflow-hidden bg-white">
+            <canvas ref={canvasRef} className="block max-w-full h-auto" />
+            {isRendering && (
+              <div className="absolute inset-0 bg-black/25 backdrop-blur-xs flex items-center justify-center">
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900/90 rounded-lg text-xs text-white">
+                  <RefreshCw className="w-4 h-4 animate-spin text-red-500" />
+                  <span>{t.viewer.renderingPage}</span>
+                </div>
               </div>
-            </div>
-
-            {/* Navigation & Zoom Strip */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                disabled={currentPage <= 1}
-                className="p-1.5 rounded-lg border border-slate-800 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
-                title={t.viewer.previousPage}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-
-              <span className="text-xs font-mono font-medium px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-200">
-                {currentPage} / {totalPages}
-              </span>
-
-              <button
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={currentPage >= totalPages}
-                className="p-1.5 rounded-lg border border-slate-800 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
-                title={t.viewer.nextPage}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <div className="h-4 w-px bg-slate-800 mx-1" />
-
-              <button
-                onClick={() => setScale(prev => Math.max(0.6, prev - 0.2))}
-                className="p-1.5 rounded-lg border border-slate-800 text-slate-300 hover:text-white"
-                title={t.viewer.zoomOut}
-              >
-                <ZoomOut className="w-4 h-4" />
-              </button>
-
-              <span className="text-xs font-mono text-slate-400 min-w-10 text-center">
-                {Math.round(scale * 100)}%
-              </span>
-
-              <button
-                onClick={() => setScale(prev => Math.min(2.5, prev + 0.2))}
-                className="p-1.5 rounded-lg border border-slate-800 text-slate-300 hover:text-white"
-                title={t.viewer.zoomIn}
-              >
-                <ZoomIn className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Quick Actions Strip */}
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={handleSendToScanner}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30 flex items-center gap-1.5 transition-colors"
-                title={t.viewer.sendPageToScanner}
-              >
-                <ScanLine className="w-3.5 h-3.5" />
-                <span>إرسال للماسح</span>
-              </button>
-
-              {totalPages > 1 && (
-                <button
-                  onClick={handleImportAllPages}
-                  disabled={isImportingAll}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-emerald-300 border border-emerald-500/30 hover:bg-slate-700 flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                  title="استيراد كافة الصفحات للماسح الضوئي"
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>{isImportingAll ? 'جاري الاستيراد...' : `استيراد كل الصفحات (${totalPages})`}</span>
-                </button>
-              )}
-
-              <button
-                onClick={handleSavePageAsImage}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${currentTheme.borderClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-1.5 transition-colors`}
-              >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
-                <span>حفظ كصورة</span>
-              </button>
-
-              <button
-                onClick={() => setShowWatermarkModal(true)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${currentTheme.borderClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-1.5 transition-colors`}
-              >
-                <Stamp className="w-3.5 h-3.5 text-emerald-400" />
-                <span>علامة مائية</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  window.open(openedPdf.url, '_blank');
-                }}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${currentTheme.borderClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-1.5 transition-colors`}
-              >
-                <Printer className="w-3.5 h-3.5 text-emerald-400" />
-                <span>طباعة</span>
-              </button>
-            </div>
+            )}
           </div>
+        ) : openedPdf ? (
+          <iframe
+            src={`${openedPdf.url}#page=${currentPage}&zoom=${Math.round(scale * 100)}`}
+            className="w-full h-[520px] rounded-lg border-0 bg-white"
+            title={openedPdf.name}
+          />
+        ) : null}
 
-          {/* Canvas Rendering Area */}
-          <div className="relative min-h-[620px] max-h-[760px] bg-slate-950/90 rounded-xl border border-slate-800 p-6 flex items-center justify-center overflow-auto shadow-inner">
-            {pdfDoc ? (
-              <div className="relative shadow-2xl rounded overflow-hidden">
-                <canvas ref={canvasRef} className="block max-w-full" />
-                {isRendering && (
-                  <div className="absolute inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center">
-                    <div className="flex items-center gap-2 px-4 py-2 bg-slate-900 rounded-lg text-xs text-white border border-slate-700">
-                      <RefreshCw className="w-4 h-4 animate-spin text-emerald-400" />
-                      <span>{t.viewer.renderingPage}</span>
-                    </div>
+        {/* Floating Circular Red Edit FAB (matching screenshot 5) */}
+        <button
+          type="button"
+          onClick={() => setShowEditSheet(true)}
+          className="absolute bottom-5 left-5 sm:left-7 z-20 w-14 h-14 rounded-full bg-red-600 hover:bg-red-500 text-white shadow-2xl shadow-red-900/40 flex items-center justify-center transition-transform active:scale-95"
+          title="تحرير PDF"
+        >
+          <Pencil className="w-6 h-6" />
+        </button>
+      </div>
+
+      {/* Red Reading Progress Bar */}
+      <div className={`w-full h-1 ${isLightMode ? 'bg-slate-200' : 'bg-slate-800'}`}>
+        <div
+          className="h-full bg-red-600 transition-all duration-300"
+          style={{ width: `${progressPercent}%` }}
+        />
+      </div>
+
+      {/* Bottom Horizontal Numbered Page Thumbnail Strip (matching screenshot 5) */}
+      <div
+        className={`px-3 py-3 border-t overflow-x-auto no-scrollbar ${
+          isLightMode ? 'bg-slate-100 border-slate-200' : 'bg-slate-900 border-slate-800'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-max">
+          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => {
+            const isActive = pageNum === currentPage;
+            const thumb = thumbnails[pageNum];
+
+            return (
+              <button
+                key={pageNum}
+                type="button"
+                onClick={() => setCurrentPage(pageNum)}
+                className={`relative w-14 h-20 rounded-md overflow-hidden shrink-0 bg-white transition-all ${
+                  isActive
+                    ? 'ring-2 ring-red-600 border border-red-600 scale-105 shadow-md'
+                    : 'border border-slate-300 dark:border-slate-700 opacity-85 hover:opacity-100'
+                }`}
+              >
+                {thumb ? (
+                  <img
+                    src={thumb}
+                    alt={`Page ${pageNum}`}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-[11px] font-bold text-slate-400 bg-slate-50">
+                    {pageNum}
                   </div>
                 )}
+
+                {/* Corner Page Badge */}
+                <span
+                  className={`absolute top-0 right-0 min-w-[20px] h-5 px-1 text-[10px] font-bold flex items-center justify-center rounded-bl-md ${
+                    isActive ? 'bg-red-600 text-white' : 'bg-slate-600/85 text-white'
+                  }`}
+                >
+                  {pageNum}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Edit Quick Actions Modal Sheet */}
+      {showEditSheet && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-slate-950 border border-slate-800 text-white p-5 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Pencil className="w-5 h-5 text-red-500" />
+                <h3 className="font-bold text-sm">أدوات تحرير الصفحة والمستند</h3>
               </div>
-            ) : (
-              /* Fallback to Native Iframe if PDF.js is unavailable */
-              <iframe
-                src={`${openedPdf.url}#page=${currentPage}&zoom=${Math.round(scale * 100)}`}
-                className="w-full h-[660px] rounded-lg border-0"
-                title={openedPdf.name}
-              />
-            )}
+              <button
+                type="button"
+                onClick={() => setShowEditSheet(false)}
+                className="p-1 text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEditSheet(false);
+                  setShowWatermarkModal(true);
+                }}
+                className="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center gap-3 text-right transition-colors"
+              >
+                <Stamp className="w-5 h-5 text-purple-400 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold">إضافة علامة مائية على الملف</p>
+                  <p className="text-[11px] text-slate-400">ختم نص مائل على جميع الصفحات وحفظه</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSendToScanner}
+                className="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center gap-3 text-right transition-colors"
+              >
+                <ScanLine className="w-5 h-5 text-emerald-400 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold">إرسال الصفحة الحالية للماسح</p>
+                  <p className="text-[11px] text-slate-400">تطبيق الفلاتر، القص، وتحسين جودة الصفحة</p>
+                </div>
+              </button>
+
+              {onEditInCreator && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditSheet(false);
+                    onEditInCreator();
+                  }}
+                  className="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center gap-3 text-right transition-colors"
+                >
+                  <FilePlus className="w-5 h-5 text-sky-400 shrink-0" />
+                  <div>
+                    <p className="text-xs font-bold">إنشاء أو تصميم مستند PDF جديد</p>
+                    <p className="text-[11px] text-slate-400">فتح استوديو تصميم العقود والفواتير والشهادات</p>
+                  </div>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
 
       {/* Watermark Dialog */}
       {showWatermarkModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className={`relative w-full max-w-md rounded-2xl border ${currentTheme.borderClass} bg-slate-950 text-white shadow-2xl p-6 space-y-4`}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-slate-950 text-white shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Stamp className="w-5 h-5 text-emerald-400" />
+                <Stamp className="w-5 h-5 text-red-500" />
                 <h3 className="font-bold text-base">إضافة علامة مائية على الـ PDF</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowWatermarkModal(false)}
                 className="text-slate-400 hover:text-white"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -494,20 +799,22 @@ export const PdfViewer: React.FC = () => {
                 type="text"
                 value={watermarkInput}
                 onChange={(e) => setWatermarkInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-red-500"
               />
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
+                type="button"
                 onClick={() => setShowWatermarkModal(false)}
                 className="px-4 py-2 text-xs text-slate-400 hover:text-white"
               >
                 {t.common.cancel}
               </button>
               <button
+                type="button"
                 onClick={handleApplyWatermark}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex items-center gap-2"
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-500 text-white shadow-sm flex items-center gap-2"
               >
                 <span>تطبيق وتحميل النسخة المائية</span>
               </button>
@@ -515,13 +822,6 @@ export const PdfViewer: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* External Phone Path Selector Modal */}
-      <ExternalPathPickerModal
-        isOpen={showExternalPathModal}
-        onClose={() => setShowExternalPathModal(false)}
-        defaultTab="pdf"
-      />
     </div>
   );
 };

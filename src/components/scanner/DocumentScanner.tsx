@@ -1,34 +1,20 @@
 import React, { useState, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { 
-  Camera, 
-  Upload, 
-  RotateCw, 
-  Crop, 
-  Trash2, 
-  Download, 
-  FileText, 
-  Copy, 
-  ArrowUp, 
-  ArrowDown, 
-  Plus, 
-  Sliders, 
-  CheckCircle, 
+import {
+  RotateCw,
+  Crop,
+  Trash2,
+  Download,
+  FileText,
+  Copy,
+  ArrowUp,
+  ArrowDown,
+  Plus,
+  Sliders,
   QrCode,
-  Stethoscope,
-  CreditCard,
-  Receipt,
-  BookOpen,
-  Award,
   ExternalLink,
   Sparkles,
-  Calculator,
-  UserCheck,
-  Search,
-  Check,
-  FileDown,
-  Share2,
-  Smartphone
+  FileDown
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ScannedPage, ScanFilterType, ScanCategory, QrScanResult, UniversalScanResult } from '../../types';
@@ -43,8 +29,7 @@ import { analyzeUniversalScan, generateLocalUniversalAnalysis } from '../../serv
 import { CameraModal } from './CameraModal';
 import { CropModal } from './CropModal';
 import { UniversalResultPanel } from './UniversalResultPanel';
-import { QrBarcodeStudio } from './QrBarcodeStudio';
-import { ExternalPathPickerModal } from '../common/ExternalPathPickerModal';
+import { LiveScannerView } from './LiveScannerView';
 
 export const DocumentScanner: React.FC = () => {
   const { 
@@ -60,24 +45,23 @@ export const DocumentScanner: React.FC = () => {
     saveToArchive
   } = useApp();
 
-  // Mode: 'documents' (Camera/paper/universal scanning) vs 'create-code' (Studio for Basic, Social, Barcode matching screenshots)
-  const [scannerSubTab, setScannerSubTab] = useState<'documents' | 'create-code'>('documents');
-
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
-  const [selectedCategory, setSelectedCategory] = useState<ScanCategory>('all');
+  const [selectedCategory] = useState<ScanCategory>('all');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isCropOpen, setIsCropOpen] = useState(false);
   const [isOcrLoading, setIsOcrLoading] = useState(false);
   const [showOcrModal, setShowOcrModal] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
 
   // Universal Instant Scan analysis state
   const [isAnalyzingUniversal, setIsAnalyzingUniversal] = useState<boolean>(false);
   const [activeUniversalResult, setActiveUniversalResult] = useState<UniversalScanResult | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
-  const [showExternalPathModal, setShowExternalPathModal] = useState(false);
-
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
+  const scrollToWorkspace = () => {
+    workspaceRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   // Export Scanned Pages as consolidated PDF
   const handleExportPdf = async () => {
@@ -397,7 +381,7 @@ export const DocumentScanner: React.FC = () => {
   const currentDisplayedResult = activePage?.universalResult || activeUniversalResult;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div className="w-full space-y-6">
       {/* Hidden file input for images only */}
       <input
         type="file"
@@ -408,208 +392,24 @@ export const DocumentScanner: React.FC = () => {
         onChange={(e) => handleFileUpload(e.target.files)}
       />
 
-      {/* Header Info */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${currentTheme.textPrimaryClass}`}>
-              {t.scanner.title}
-            </h1>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium font-mono">
-              فحص ومعالجة الصور والملفات محلياً 100% ⚡
-            </span>
-          </div>
-          <p className={`mt-1 text-xs sm:text-sm ${currentTheme.textMutedClass}`}>
-            امسح أي ورقة، معادلة، فاتورة، أو رمز عبر الكاميرا ونقّها بفلاتر ذكية بدون أي حاجة لإنترنت
-          </p>
-        </div>
+      {/* Live Scanner View */}
+      <LiveScannerView
+        selectedCategory={selectedCategory}
+        onCaptureImage={(dataUrl, cat, qrRes) => {
+          processNewImage(dataUrl, undefined, cat, qrRes);
+          setTimeout(() => scrollToWorkspace(), 250);
+        }}
+        onPickFromGallery={(files) => {
+          handleFileUpload(files);
+          setTimeout(() => scrollToWorkspace(), 250);
+        }}
+      />
 
-        {/* Actions Bar */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setIsCameraOpen(true)}
-            className="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-950 flex items-center gap-2 transition-all active:scale-95"
-          >
-            <Camera className="w-4 h-4" />
-            <span>ماسح بالكاميرا</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowExternalPathModal(true)}
-            className={`px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-2 transition-all shadow-sm active:scale-95`}
-          >
-            <Smartphone className="w-4 h-4 text-emerald-400" />
-            <span>إختيار مسارات ملفات PDF و Qr من الهاتف</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Sub-Mode Switcher: مسح وفحص الصور والورق VS إنشاء رموز QR والباركود (أساسي، اجتماعي، باركود) */}
-      <div className="flex items-center gap-2 p-1.5 bg-slate-900/90 rounded-2xl border border-slate-800 shadow-md">
-        <button
-          onClick={() => setScannerSubTab('documents')}
-          className={`flex-1 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
-            scannerSubTab === 'documents'
-              ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-950'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-          }`}
-        >
-          <Camera className="w-4 h-4" />
-          <span>مسح وفحص الصور والورق</span>
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-black/30 font-mono">
-            {scannedPages.length} صفحة
-          </span>
-        </button>
-
-        <button
-          onClick={() => setScannerSubTab('create-code')}
-          className={`flex-1 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
-            scannerSubTab === 'create-code'
-              ? 'bg-blue-600 text-white shadow-lg shadow-blue-950'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-          }`}
-        >
-          <QrCode className="w-4 h-4 text-sky-300" />
-          <span>إنشاء وتوليد الرموز (أساسي / اجتماعي / باركود)</span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-500/30 font-mono">
-            جديد ✨
-          </span>
-        </button>
-      </div>
-
-      {/* RENDER QR/BARCODE STUDIO IF IN CREATE-CODE MODE */}
-      {scannerSubTab === 'create-code' ? (
-        <QrBarcodeStudio />
-      ) : (
-        /* Workspace Area for Document Scanning */
-        <div className="space-y-6">
-        {/* Universal Scanner Category Filter Strip */}
-        <div className="flex items-center gap-1.5 p-1.5 bg-slate-900/60 rounded-xl border border-slate-800 overflow-x-auto text-xs no-scrollbar">
-          {[
-            { id: 'all', label: 'كافة التصنيفات', icon: CheckCircle },
-            { id: 'math-equation', label: 'معادلات ومسائل وحلها 🧮', icon: Calculator },
-            { id: 'receipt', label: 'فواتير وإيصالات محاسبية', icon: Receipt },
-            { id: 'medical', label: 'شهادات وتقارير طبية', icon: Stethoscope },
-            { id: 'id-card', label: 'بطاقات هوية وجوازات', icon: CreditCard },
-            { id: 'qr-barcode', label: 'رموز QR وباركود', icon: QrCode },
-            { id: 'business-card', label: 'بطاقات عمل وموظفين', icon: UserCheck },
-            { id: 'book-notes', label: 'كتب وملاحظات يدوية', icon: BookOpen },
-            { id: 'certificate', label: 'شهادات تخرج وجوائز', icon: Award },
-            { id: 'general-object', label: 'فحص شامل لأي شيء', icon: Search },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = selectedCategory === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => {
-                  setSelectedCategory(tab.id as ScanCategory);
-                  setActivePageIndex(0);
-                }}
-                className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all font-medium ${
-                  isSelected
-                    ? 'bg-emerald-600 text-white font-bold shadow-sm'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
-                {tab.id !== 'all' && (
-                  <span className="text-[10px] opacity-75 font-mono">
-                    ({scannedPages.filter(p => p.category === tab.id).length})
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {filteredPages.length === 0 ? (
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              handleFileUpload(e.dataTransfer.files);
-            }}
-            className="space-y-4"
-          >
-            {/* Direct Quick Action Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategory('id-card');
-                  setIsCameraOpen(true);
-                }}
-                className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all text-right flex flex-col justify-between group shadow-sm min-h-[105px]"
-              >
-                <div className="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <CreditCard className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs sm:text-sm font-bold text-slate-100 block">بطاقة هوية (وجهين)</span>
-                  <span className="text-[11px] text-slate-400">دمج تلقائي على صفحة A4</span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setScannerSubTab('create-code')}
-                className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all text-right flex flex-col justify-between group shadow-sm min-h-[105px]"
-              >
-                <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <QrCode className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs sm:text-sm font-bold text-slate-100 block">رموز QR والباركود</span>
-                  <span className="text-[11px] text-slate-400">توليد وفحص جميع الرموز</span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategory('math-equation');
-                  setIsCameraOpen(true);
-                }}
-                className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all text-right flex flex-col justify-between group shadow-sm min-h-[105px]"
-              >
-                <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Calculator className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs sm:text-sm font-bold text-slate-100 block">معادلات ومسائل 🧮</span>
-                  <span className="text-[11px] text-slate-400">استخراج وحل الخطوات</span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategory('receipt');
-                  setIsCameraOpen(true);
-                }}
-                className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all text-right flex flex-col justify-between group shadow-sm min-h-[105px]"
-              >
-                <div className="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Receipt className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs sm:text-sm font-bold text-slate-100 block">فواتير وإيصالات</span>
-                  <span className="text-[11px] text-slate-400">جدولة البنود والحسابات</span>
-                </div>
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* Populated Scanner Workspace */
+      {/* Scanned Pages Workspace (only shown when pages have been scanned/uploaded) */}
+      {filteredPages.length > 0 && (
+        <div ref={workspaceRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+          <div className="space-y-6">
+          {/* Populated Scanner Workspace */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Thumbnails Sidebar */}
             <div className={`lg:col-span-3 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} p-4 space-y-3`}>
@@ -917,7 +717,7 @@ export const DocumentScanner: React.FC = () => {
               </div>
             )}
           </div>
-        )}
+        </div>
       </div>
       )}
 
@@ -1023,27 +823,6 @@ export const DocumentScanner: React.FC = () => {
           </div>
         </div>
       )}
-      <ExternalPathPickerModal
-        isOpen={showExternalPathModal}
-        onClose={() => setShowExternalPathModal(false)}
-        defaultTab="qr"
-        onQrSelected={(qr, _file, path) => {
-          showToast(`تم تحميل مسار الرمز بنجاح: ${path}`, 'success');
-          setActiveUniversalResult({
-            detectedType: 'qr_barcode',
-            typeLabel: 'رمز QR وباركود',
-            title: `رمز ممسوح: ${qr.type}`,
-            summary: `تم فحص وقراءة رمز الـ QR من المسار: ${path}`,
-            extractedText: qr.data,
-            actionItems: ['فتح الرابط أو نسخ البيانات', 'حفظ الرمز في الأرشيف المحلي'],
-            keyFields: [
-              { label: 'نوع الرمز', value: qr.type, highlight: true },
-              { label: 'البيانات المشفرة', value: qr.data, highlight: true },
-              { label: 'المسار الخارجي', value: path },
-            ],
-          });
-        }}
-      />
     </div>
   );
 };

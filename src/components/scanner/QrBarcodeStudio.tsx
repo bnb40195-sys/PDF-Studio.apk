@@ -33,7 +33,6 @@ import {
   Save
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { ExternalPathPickerModal } from '../common/ExternalPathPickerModal';
 
 export type GeneratorTab = 'basic' | 'social' | 'barcode';
 
@@ -76,7 +75,6 @@ export const QrBarcodeStudio: React.FC = () => {
   const [selectedBasic, setSelectedBasic] = useState<BasicCodeType | null>(null);
   const [selectedSocial, setSelectedSocial] = useState<SocialCodeType | null>(null);
   const [selectedBarcode, setSelectedBarcode] = useState<BarcodeFormatType | null>(null);
-  const [showExternalPathModal, setShowExternalPathModal] = useState(false);
 
   // Social form sub-mode: link (رابط) vs username (اسم المستخدم) or ID
   const [socialSubMode, setSocialSubMode] = useState<'link' | 'username'>('username');
@@ -356,15 +354,6 @@ export const QrBarcodeStudio: React.FC = () => {
             باركود
           </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setShowExternalPathModal(true)}
-          className="px-3.5 py-3 text-xs font-bold rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 flex items-center justify-center gap-2 whitespace-nowrap transition-all shadow-sm active:scale-95 shrink-0"
-        >
-          <Smartphone className="w-4 h-4 text-blue-400" />
-          <span>إختيار مسارات رموز QR من الهاتف</span>
-        </button>
       </div>
 
       {/* SECTION 1: BASIC (محتوى من الحافظة، رابط، واي فاي، نص، جهة الاتصال، البريد، رسالة نصية، موقع جغرافي، الهاتف، تقويم، معلوماتي) */}
@@ -900,22 +889,6 @@ export const QrBarcodeStudio: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* External Phone Path Selector Modal */}
-      <ExternalPathPickerModal
-        isOpen={showExternalPathModal}
-        onClose={() => setShowExternalPathModal(false)}
-        defaultTab="qr"
-        onQrSelected={(qr, _file, path) => {
-          showToast(`تم استيراد الرمز من المسار: ${path}`, 'success');
-          if (qr.data) {
-            setFormText(qr.data);
-            setFormUrl(qr.data);
-            setActiveTab('basic');
-            setSelectedBasic('text');
-          }
-        }}
-      />
     </div>
   );
 };

@@ -2,6 +2,7 @@ export type Language = 'ar' | 'en' | 'fr' | 'es';
 
 export type AppTab = 
   | 'scanner' 
+  | 'qr-studio'
   | 'pdf-studio'
   | 'images-to-pdf' 
   | 'creator' 
@@ -53,11 +54,17 @@ export interface AiDocumentResult {
 
 export type BackgroundThemeId = 
   | 'dark-obsidian'
+  | 'pure-black'
   | 'paper-white'
   | 'royal-emerald'
   | 'midnight-blue'
+  | 'deep-purple'
+  | 'crimson-night'
   | 'warm-desert'
-  | 'tech-grid';
+  | 'tech-grid'
+  | 'soft-sky'
+  | 'mint-breeze'
+  | 'rose-blossom';
 
 export interface BackgroundTheme {
   id: BackgroundThemeId;

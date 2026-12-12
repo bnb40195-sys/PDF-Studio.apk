@@ -54,6 +54,29 @@
   background-image: radial-gradient(rgba(0, 0, 0, 0.06) 1.5px, transparent 1.5px);
 }
 
+/* Scanner laser line animation */
+@keyframes scan-laser {
+  0%, 100% {
+    top: 10%;
+  }
+  50% {
+    top: 88%;
+  }
+}
+
+.animate-scan-laser {
+  animation: scan-laser 2.4s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Print optimizations */
 @media print {
   .no-print {

@@ -338,33 +338,176 @@ export const watermarkExternalPdf = async (
 };
 
 /**
- * Creates a high quality sample demo PDF for immediate testing in the PDF Viewer
+ * Merge multiple PDF ArrayBuffers into a single PDF using pdf-lib
+ */
+export const mergePdfBuffers = async (
+  buffers: ArrayBuffer[]
+): Promise<{ blob: Blob; url: string; arrayBuffer: ArrayBuffer; pageCount: number }> => {
+  if (buffers.length < 2) {
+    throw new Error('At least 2 PDF files are required to merge');
+  }
+
+  const mergedPdf = await PDFDocument.create();
+
+  for (const buf of buffers) {
+    const srcPdf = await PDFDocument.load(buf);
+    const copiedPages = await mergedPdf.copyPages(srcPdf, srcPdf.getPageIndices());
+    copiedPages.forEach((page) => mergedPdf.addPage(page));
+  }
+
+  const mergedBytes = await mergedPdf.save();
+  const arrayBuffer = mergedBytes.buffer.slice(
+    mergedBytes.byteOffset,
+    mergedBytes.byteOffset + mergedBytes.byteLength
+  ) as ArrayBuffer;
+  const blob = new Blob([mergedBytes as BlobPart], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+
+  return { blob, url, arrayBuffer, pageCount: mergedPdf.getPageCount() };
+};
+
+/**
+ * Split a PDF ArrayBuffer by 1-based inclusive page range [startPage, endPage]
+ */
+export const splitPdfBuffer = async (
+  pdfBytes: ArrayBuffer,
+  startPage: number,
+  endPage: number
+): Promise<{ blob: Blob; url: string; arrayBuffer: ArrayBuffer; pageCount: number }> => {
+  const srcPdf = await PDFDocument.load(pdfBytes);
+  const total = srcPdf.getPageCount();
+  const safeStart = Math.max(1, Math.min(startPage, total));
+  const safeEnd = Math.max(safeStart, Math.min(endPage, total));
+
+  const newPdf = await PDFDocument.create();
+  const indices: number[] = [];
+  for (let i = safeStart - 1; i <= safeEnd - 1; i++) {
+    indices.push(i);
+  }
+
+  const copiedPages = await newPdf.copyPages(srcPdf, indices);
+  copiedPages.forEach((page) => newPdf.addPage(page));
+
+  const splitBytes = await newPdf.save();
+  const arrayBuffer = splitBytes.buffer.slice(
+    splitBytes.byteOffset,
+    splitBytes.byteOffset + splitBytes.byteLength
+  ) as ArrayBuffer;
+  const blob = new Blob([splitBytes as BlobPart], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+
+  return { blob, url, arrayBuffer, pageCount: newPdf.getPageCount() };
+};
+
+/**
+ * Creates a multi-page sample demo PDF for immediate testing in the PDF Viewer
  */
 export const createSampleDemoPdf = async (): Promise<{ blob: Blob; url: string }> => {
-  return generateDocumentPdf({
-    title: 'OFFICIAL SERVICE REPORT',
-    subtitle: 'DocuScan Digital Transformation & Compliance Report',
-    author: 'DocuScan Quality Lab & Archival Systems',
-    subject: 'Verification & Quality Audit',
-    date: new Date().toISOString().split('T')[0],
-    templateId: 'report',
-    content: `1. EXECUTIVE SUMMARY
-This official certificate certifies the digital ingestion, optical verification, and automated archiving of enterprise documentation under standard digital preservation protocols.
-
-2. SPECIFICATIONS & COMPLIANCE
-- Resolution Standard: 300 DPI Optical Clarity
-- Document Fidelity: 100% Uncompressed Vector Layout
-- Privacy Guarantee: Zero Server Transit (100% In-Browser Execution)
-- Format Standard: PDF/A-Compliant Archival Standards
-
-3. RECOMMENDATIONS & AUDIT SIGN-OFF
-The inspected files meet all institutional requirements for legal document scanning, OCR indexing, and secure PDF generation.`,
-    stamp: 'APPROVED',
-    signerName: 'Dr. Tariq Al-Mansoor',
-    signerTitle: 'Director of Digital Archiving',
-    watermarkText: 'VERIFIED & AUTHENTIC',
-    primaryColor: '#059669',
-    pageSize: 'a4',
+  const pdf = new jsPDF({
     orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
   });
+
+  const width = pdf.internal.pageSize.getWidth();
+  const height = pdf.internal.pageSize.getHeight();
+  const margin = 18;
+
+  const pagesData = [
+    {
+      badge: 'DOCUSCAN PDF STUDIO',
+      title: 'USER GUIDE & OVERVIEW',
+      subtitle: 'All-in-One Document Scanner & PDF Editor',
+      body: [
+        'Welcome to DocuScan & PDF Studio.',
+        '',
+        'Key Capabilities:',
+        '1. Smart Camera Document & QR/Barcode Scanning',
+        '2. PDF Reader with Page Thumbnails, Zoom & Rotation',
+        '3. Real Client-Side PDF Merge, Split & Watermark Tools',
+        '4. Image-to-PDF Converter & Official Document Creator',
+      ],
+      accent: [220, 38, 38] as [number, number, number],
+    },
+    {
+      badge: 'PAGE 2 - FILE MANAGEMENT',
+      title: 'ORGANIZE DOCUMENTS',
+      subtitle: 'Unified Hub for PDF, Word, Excel, PPT & TXT',
+      body: [
+        'Quickly filter and organize documents by format.',
+        '- View and open PDF files smoothly in the built-in reader',
+        '- Mark important files as favorites for rapid access',
+        '- Sort documents by name, file size, or last modified date',
+        '- All processing happens locally inside your browser',
+      ],
+      accent: [37, 99, 235] as [number, number, number],
+    },
+    {
+      badge: 'PAGE 3 - PDF TOOLS',
+      title: 'MERGE, SPLIT & EDIT',
+      subtitle: 'Zero-Upload Client-Side PDF Engine',
+      body: [
+        'Use the quick action cards to manipulate PDF files:',
+        '- Merge PDF: Combine two or more PDF documents in order',
+        '- Split PDF: Extract custom page ranges into a new PDF',
+        '- Edit & Watermark: Stamp text or generate new official PDFs',
+      ],
+      accent: [234, 88, 12] as [number, number, number],
+    },
+    {
+      badge: 'PAGE 4 - VERIFICATION',
+      title: 'COMPLIANCE & SIGN-OFF',
+      subtitle: 'Quality & Archival Standards',
+      body: [
+        'Resolution Standard: 300 DPI Optical Clarity',
+        'Privacy Guarantee: 100% Local Processing',
+        'Format Standard: ISO PDF Document Specification',
+        '',
+        'Authorized by: DocuScan Studio Systems',
+      ],
+      accent: [5, 150, 105] as [number, number, number],
+    },
+  ];
+
+  pagesData.forEach((p, idx) => {
+    if (idx > 0) pdf.addPage('a4', 'portrait');
+
+    pdf.setFillColor(p.accent[0], p.accent[1], p.accent[2]);
+    pdf.rect(0, 0, width, 14, 'F');
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(9);
+    pdf.setTextColor(255, 255, 255);
+    pdf.text(p.badge, margin, 9);
+
+    pdf.setFontSize(22);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(p.title, margin, 34);
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(11);
+    pdf.setTextColor(100, 116, 139);
+    pdf.text(p.subtitle, margin, 42);
+
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(margin, 48, width - margin, 48);
+
+    pdf.setFontSize(11);
+    pdf.setTextColor(51, 65, 85);
+    let y = 62;
+    p.body.forEach((line) => {
+      pdf.text(line, margin, y);
+      y += 8;
+    });
+
+    pdf.setFillColor(248, 250, 252);
+    pdf.rect(0, height - 12, width, 12, 'F');
+    pdf.setFontSize(8);
+    pdf.setTextColor(148, 163, 184);
+    pdf.text(`DocuScan PDF Studio · Page ${idx + 1} of ${pagesData.length}`, width / 2, height - 5, { align: 'center' });
+  });
+
+  const blob = pdf.output('blob');
+  const url = URL.createObjectURL(blob);
+  return { blob, url };
 };

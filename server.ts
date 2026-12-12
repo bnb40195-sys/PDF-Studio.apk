@@ -44,7 +44,7 @@ app.get('/api/status', (req, res) => {
 app.get('/api/ai/status', (req, res) => {
   res.json({
     available: Boolean(apiKey),
-    model: 'gemini-3.8-flash',
+    model: 'gemini-4-hydrogen',
   });
 });
 
@@ -126,7 +126,7 @@ Template preference: ${templateType || 'choose the best fitting template automat
 ${customInstructions ? `Additional user instructions: ${customInstructions}` : ''}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: [
         {
           role: 'user',
@@ -137,7 +137,6 @@ ${customInstructions ? `Additional user instructions: ${customInstructions}` : '
         systemInstruction: systemPrompt,
         responseMimeType: 'application/json',
         responseSchema: aiDocSchema,
-        temperature: 0.3,
       },
     });
 
@@ -195,7 +194,7 @@ Examine this scanned image/document thoroughly.
 ${instruction ? `User special instructions: ${instruction}` : ''}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: [
         {
           role: 'user',
@@ -216,7 +215,6 @@ ${instruction ? `User special instructions: ${instruction}` : ''}`;
         systemInstruction: systemPrompt,
         responseMimeType: 'application/json',
         responseSchema: aiDocSchema,
-        temperature: 0.2,
       },
     });
 
@@ -395,7 +393,7 @@ ${category && category !== 'all' ? `User hint: This item may be in category: ${c
 ${customInstruction ? `User specific instruction: ${customInstruction}` : ''}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: [
         {
           role: 'user',
@@ -416,7 +414,6 @@ ${customInstruction ? `User specific instruction: ${customInstruction}` : ''}`;
         systemInstruction: systemPrompt,
         responseMimeType: 'application/json',
         responseSchema: universalScanSchema,
-        temperature: 0.2,
       },
     });
 

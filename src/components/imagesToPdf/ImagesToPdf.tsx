@@ -161,7 +161,7 @@ export const ImagesToPdf: React.FC = () => {
             <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${currentTheme.textPrimaryClass}`}>
               {t.imagesToPdf.title}
             </h1>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium">
+            <span className={`text-[11px] px-2.5 py-0.5 rounded-full ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} font-medium`}>
               100% بدون إنترنت ⚡
             </span>
           </div>
@@ -176,14 +176,14 @@ export const ImagesToPdf: React.FC = () => {
             ref={fileInputRef}
             accept="image/*"
             multiple
-            className="hidden"
+            className="sr-only"
             onChange={(e) => handleFiles(e.target.files)}
           />
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex items-center gap-2 transition-all active:scale-95"
+            className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-xl ${currentTheme.accentClass} shadow-sm flex items-center gap-2 transition-all active:scale-95`}
           >
             <Upload className="w-4 h-4" />
             <span>رفع ملف إلى هاتف</span>
@@ -192,9 +192,9 @@ export const ImagesToPdf: React.FC = () => {
           {scannedPages.length > 0 && (
             <button
               onClick={handleImportFromScanner}
-              className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border ${currentTheme.borderClass} ${currentTheme.cardBgClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-2 transition-all shadow-sm`}
+              className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} flex items-center gap-2 transition-all shadow-sm`}
             >
-              <Layers className="w-4 h-4 text-emerald-400" />
+              <Layers className={`w-4 h-4 ${currentTheme.accentTextClass}`} />
               <span>استيراد من الماسح ({scannedPages.length})</span>
             </button>
           )}
@@ -205,14 +205,14 @@ export const ImagesToPdf: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Images Grid & Reorder (Left 8 cols) */}
         <div className={`lg:col-span-8 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} p-5 space-y-4`}>
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800/40">
+          <div className={`flex items-center justify-between pb-3 border-b ${currentTheme.borderClass}`}>
             <span className={`text-xs font-bold uppercase tracking-wider ${currentTheme.textPrimaryClass}`}>
               {t.imagesToPdf.imageCount}: ({images.length} صفحة)
             </span>
             {images.length > 0 && (
               <button
                 onClick={() => setImages([])}
-                className="text-xs text-rose-400 hover:text-rose-300 font-medium"
+                className="text-xs text-amber-500 hover:text-amber-400 font-medium"
               >
                 مسح الكل
               </button>
@@ -232,14 +232,14 @@ export const ImagesToPdf: React.FC = () => {
                 handleFiles(e.dataTransfer.files);
               }}
               className={`p-8 rounded-xl border border-dashed ${
-                isDragging ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/60'
+                isDragging ? `${currentTheme.accentBorderClass} ${currentTheme.accentSoftBgClass}` : `${currentTheme.borderClass} ${currentTheme.surfaceMutedClass}`
               } flex flex-col items-center justify-center gap-3 text-center transition-colors`}
             >
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-5 py-2.5 text-xs sm:text-sm font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex items-center gap-2"
+                  className={`px-5 py-2.5 text-xs sm:text-sm font-semibold rounded-lg ${currentTheme.accentClass} shadow-sm flex items-center gap-2`}
                 >
                   <Upload className="w-4 h-4" />
                   <span>اختيار صور</span>
@@ -249,9 +249,9 @@ export const ImagesToPdf: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleImportFromScanner}
-                    className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg border ${currentTheme.borderClass} ${currentTheme.textPrimaryClass} hover:bg-white/10 flex items-center gap-2`}
+                    className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} flex items-center gap-2`}
                   >
-                    <Layers className="w-4 h-4 text-emerald-400" />
+                    <Layers className={`w-4 h-4 ${currentTheme.accentTextClass}`} />
                     <span>استيراد صفحات الماسح ({scannedPages.length})</span>
                   </button>
                 )}
@@ -262,15 +262,15 @@ export const ImagesToPdf: React.FC = () => {
               {images.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="group relative rounded-xl border border-slate-800 bg-slate-950 p-2 flex flex-col justify-between overflow-hidden shadow-sm hover:border-emerald-500/60 transition-all"
+                  className={`group relative rounded-xl border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} p-2 flex flex-col justify-between overflow-hidden shadow-sm transition-all`}
                 >
                   {/* Page number badge */}
-                  <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-slate-900/90 border border-slate-700 text-slate-200 text-xs flex items-center justify-center font-mono font-bold">
+                  <span className={`absolute top-3 left-3 z-10 w-6 h-6 rounded-full ${currentTheme.cardBgClass} border ${currentTheme.borderClass} ${currentTheme.textPrimaryClass} text-xs flex items-center justify-center font-mono font-bold`}>
                     {idx + 1}
                   </span>
 
                   {/* Thumbnail */}
-                  <div className="relative aspect-3/4 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center">
+                  <div className={`relative aspect-3/4 rounded-lg overflow-hidden ${currentTheme.bgClass} flex items-center justify-center`}>
                     <img
                       src={item.dataUrl}
                       alt={item.name}
@@ -281,7 +281,7 @@ export const ImagesToPdf: React.FC = () => {
 
                   {/* Caption & Controls */}
                   <div className="mt-2 flex items-center justify-between text-xs">
-                    <span className="text-[11px] text-slate-400 truncate max-w-20">
+                    <span className={`text-[11px] ${currentTheme.textMutedClass} truncate max-w-20`}>
                       {item.name}
                     </span>
 
@@ -289,7 +289,7 @@ export const ImagesToPdf: React.FC = () => {
                       {idx > 0 && (
                         <button
                           onClick={() => handleMove(idx, 'up')}
-                          className="p-1 rounded text-slate-400 hover:text-white"
+                          className={`p-1 rounded ${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`}
                           title="تحريك للأمام"
                         >
                           <ArrowUp className="w-3 h-3" />
@@ -298,7 +298,7 @@ export const ImagesToPdf: React.FC = () => {
                       {idx < images.length - 1 && (
                         <button
                           onClick={() => handleMove(idx, 'down')}
-                          className="p-1 rounded text-slate-400 hover:text-white"
+                          className={`p-1 rounded ${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`}
                           title="تحريك للخلف"
                         >
                           <ArrowDown className="w-3 h-3" />
@@ -306,14 +306,14 @@ export const ImagesToPdf: React.FC = () => {
                       )}
                       <button
                         onClick={() => handleRotateImage(item.id)}
-                        className="p-1 rounded text-emerald-400 hover:text-emerald-300"
+                        className={`p-1 rounded ${currentTheme.accentTextClass}`}
                         title="تدوير 90°"
                       >
                         <RotateCw className="w-3 h-3" />
                       </button>
                       <button
                         onClick={() => handleRemoveImage(item.id)}
-                        className="p-1 rounded text-rose-400 hover:text-rose-300"
+                        className="p-1 rounded text-amber-500 hover:text-amber-400"
                         title="حذف"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -328,8 +328,8 @@ export const ImagesToPdf: React.FC = () => {
 
           {/* Options & PDF Export Panel (Right 4 cols) */}
           <div className={`lg:col-span-4 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} p-5 space-y-5 sticky top-20`}>
-            <div className="flex items-center gap-2 pb-2 border-b border-slate-800/40">
-              <Sliders className="w-4 h-4 text-emerald-400" />
+            <div className={`flex items-center gap-2 pb-2 border-b ${currentTheme.borderClass}`}>
+              <Sliders className={`w-4 h-4 ${currentTheme.accentTextClass}`} />
               <h3 className={`text-sm font-bold uppercase tracking-wider ${currentTheme.textPrimaryClass}`}>
                 خيارات تنسيق الـ PDF
               </h3>
@@ -337,11 +337,11 @@ export const ImagesToPdf: React.FC = () => {
 
             {/* Page Size */}
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-400 block">{t.imagesToPdf.pageSize}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass} block`}>{t.imagesToPdf.pageSize}</label>
               <select
                 value={options.pageSize}
                 onChange={(e) => setOptions({ ...options, pageSize: e.target.value as any })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none ${currentTheme.inputBgClass}`}
               >
                 <option value="a4">{t.imagesToPdf.pageA4}</option>
                 <option value="letter">{t.imagesToPdf.pageLetter}</option>
@@ -351,11 +351,11 @@ export const ImagesToPdf: React.FC = () => {
 
             {/* Orientation */}
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-400 block">{t.imagesToPdf.orientation}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass} block`}>{t.imagesToPdf.orientation}</label>
               <select
                 value={options.orientation}
                 onChange={(e) => setOptions({ ...options, orientation: e.target.value as any })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none ${currentTheme.inputBgClass}`}
               >
                 <option value="auto">{t.imagesToPdf.orientationAuto}</option>
                 <option value="portrait">{t.imagesToPdf.orientationPortrait}</option>
@@ -365,11 +365,11 @@ export const ImagesToPdf: React.FC = () => {
 
             {/* Margins */}
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-400 block">{t.imagesToPdf.margin}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass} block`}>{t.imagesToPdf.margin}</label>
               <select
                 value={options.margin}
                 onChange={(e) => setOptions({ ...options, margin: e.target.value as any })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none ${currentTheme.inputBgClass}`}
               >
                 <option value="none">{t.imagesToPdf.marginNone}</option>
                 <option value="slim">{t.imagesToPdf.marginSlim}</option>
@@ -379,22 +379,22 @@ export const ImagesToPdf: React.FC = () => {
 
             {/* Quality & Page Numbers */}
             <div className="space-y-3 pt-1">
-              <label className="flex items-center gap-2.5 cursor-pointer text-xs text-slate-300">
+              <label className={`flex items-center gap-2.5 cursor-pointer text-xs ${currentTheme.textPrimaryClass}`}>
                 <input
                   type="checkbox"
                   checked={options.includePageNumbers}
                   onChange={(e) => setOptions({ ...options, includePageNumbers: e.target.checked })}
-                  className="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400 bg-slate-900 border-slate-700"
+                  className="w-4 h-4 rounded"
                 />
                 <span>{t.imagesToPdf.includePageNumbers}</span>
               </label>
 
-              <label className="flex items-center gap-2.5 cursor-pointer text-xs text-slate-300">
+              <label className={`flex items-center gap-2.5 cursor-pointer text-xs ${currentTheme.textPrimaryClass}`}>
                 <input
                   type="checkbox"
                   checked={options.quality === 'high'}
                   onChange={(e) => setOptions({ ...options, quality: e.target.checked ? 'high' : 'medium' })}
-                  className="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400 bg-slate-900 border-slate-700"
+                  className="w-4 h-4 rounded"
                 />
                 <span>جودة طباعة أصلية فائقة (300 DPI)</span>
               </label>
@@ -404,15 +404,15 @@ export const ImagesToPdf: React.FC = () => {
             <button
               onClick={handleConvertAndDownload}
               disabled={isConverting || images.length === 0}
-              className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+              className={`w-full py-3 px-4 rounded-xl ${currentTheme.accentClass} font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-50`}
             >
               <Download className="w-4 h-4" />
               <span>{isConverting ? t.common.loading : t.imagesToPdf.convertAndDownload}</span>
             </button>
 
             {/* Offline reassurance banner */}
-            <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-300 flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className={`p-3 rounded-lg ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} text-[11px] flex items-center gap-2`}>
+              <CheckCircle className="w-4 h-4 shrink-0" />
               <span>تتم معالجة الصور وتوليد ملف الـ PDF محلياً بالكامل على جهازك بدون إنترنت.</span>
             </div>
           </div>

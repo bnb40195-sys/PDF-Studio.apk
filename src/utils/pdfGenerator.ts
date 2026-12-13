@@ -219,8 +219,8 @@ export const generateDocumentPdf = async (
       pdf.setDrawColor(14, 165, 233); // sky blue
       pdf.setTextColor(14, 165, 233);
     } else if (doc.stamp === 'CONFIDENTIAL') {
-      pdf.setDrawColor(239, 68, 68); // red
-      pdf.setTextColor(239, 68, 68);
+      pdf.setDrawColor(217, 119, 6); // amber
+      pdf.setTextColor(217, 119, 6);
     } else {
       pdf.setDrawColor(148, 163, 184); // slate draft
       pdf.setTextColor(148, 163, 184);
@@ -427,7 +427,7 @@ export const createSampleDemoPdf = async (): Promise<{ blob: Blob; url: string }
         '3. Real Client-Side PDF Merge, Split & Watermark Tools',
         '4. Image-to-PDF Converter & Official Document Creator',
       ],
-      accent: [220, 38, 38] as [number, number, number],
+      accent: [2, 132, 199] as [number, number, number],
     },
     {
       badge: 'PAGE 2 - FILE MANAGEMENT',

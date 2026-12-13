@@ -42,7 +42,9 @@ export const DocumentScanner: React.FC = () => {
     t, 
     showToast,
     settings,
-    saveToArchive
+    saveToArchive,
+    setOpenedPdf,
+    setActiveTab
   } = useApp();
 
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
@@ -183,21 +185,83 @@ export const DocumentScanner: React.FC = () => {
     }
   };
 
-  // Handle image files upload only
-  const handleFileUpload = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+  // Handle media files upload (images + PDFs)
+  const handleFileUpload = async (files: File[] | FileList | null) => {
+    const fileArray = files ? Array.from(files) : [];
+    if (fileArray.length === 0) return;
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      if (file.type.startsWith('image/')) {
+    let processedCount = 0;
+
+    for (const file of fileArray) {
+      const lowerName = file.name.toLowerCase();
+      const isImage =
+        file.type.startsWith('image/') ||
+        /\.(jpe?g|png|webp|gif|bmp|svg|avif|heic|heif)$/i.test(lowerName);
+      const isPdf =
+        file.type === 'application/pdf' || lowerName.endsWith('.pdf');
+
+      if (isImage) {
         try {
           const dataUrl = await readFileAsDataUrl(file);
           const cat = selectedCategory === 'all' ? 'document' : selectedCategory;
           await processNewImage(dataUrl, file.name.replace(/\.[^/.]+$/, ''), cat);
+          processedCount++;
         } catch (err) {
           console.error('File load failed', err);
+          showToast(`تعذر قراءة الصورة: ${file.name}`, 'error');
+        }
+      } else if (isPdf) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdfjs = (window as Window & { pdfjsLib?: any }).pdfjsLib;
+          if (pdfjs) {
+            showToast('جاري استيراد صفحات ملف الـ PDF للماسح...', 'info');
+            const task = pdfjs.getDocument({
+              data: new Uint8Array(arrayBuffer.slice(0)),
+              cMapUrl: '/pdfjs/cmaps/',
+              cMapPacked: true,
+              standardFontDataUrl: '/pdfjs/standard_fonts/',
+              useSystemFonts: true,
+              isEvalSupported: false,
+            });
+            const pdfDoc = await task.promise;
+            const maxPages = Math.min(pdfDoc.numPages, 15);
+            for (let p = 1; p <= maxPages; p++) {
+              const page = await pdfDoc.getPage(p);
+              const viewport = page.getViewport({ scale: 1.5 });
+              const canvas = document.createElement('canvas');
+              canvas.dir = 'ltr';
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                ctx.direction = 'ltr';
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+                await processNewImage(
+                  dataUrl,
+                  `${file.name.replace(/\.pdf$/i, '')} - ص ${p}`,
+                  'document'
+                );
+                processedCount++;
+              }
+            }
+          } else {
+            const blob = new Blob([arrayBuffer], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            setOpenedPdf({ name: file.name, size: file.size, url, arrayBuffer });
+            setActiveTab('pdf-studio');
+            processedCount++;
+          }
+        } catch (err) {
+          console.error('PDF import failed', err);
+          showToast(`تعذر استيراد ملف PDF: ${file.name}`, 'error');
         }
       }
+    }
+
+    if (processedCount === 0) {
+      showToast('يرجى اختيار صور أو ملفات PDF صالحة', 'warning');
     }
   };
 
@@ -382,14 +446,19 @@ export const DocumentScanner: React.FC = () => {
 
   return (
     <div className="w-full space-y-6">
-      {/* Hidden file input for images only */}
+      {/* Hidden file input for images & PDFs */}
       <input
         type="file"
         ref={fileInputRef}
-        accept="image/*"
+        accept="image/*,.pdf,application/pdf"
         multiple
-        className="hidden"
-        onChange={(e) => handleFileUpload(e.target.files)}
+        className="sr-only"
+        onChange={async (e) => {
+          const picked = e.target.files ? Array.from(e.target.files) : [];
+          e.target.value = '';
+          await handleFileUpload(picked);
+          setTimeout(() => scrollToWorkspace(), 120);
+        }}
       />
 
       {/* Live Scanner View */}
@@ -397,11 +466,11 @@ export const DocumentScanner: React.FC = () => {
         selectedCategory={selectedCategory}
         onCaptureImage={(dataUrl, cat, qrRes) => {
           processNewImage(dataUrl, undefined, cat, qrRes);
-          setTimeout(() => scrollToWorkspace(), 250);
+          setTimeout(() => scrollToWorkspace(), 180);
         }}
-        onPickFromGallery={(files) => {
-          handleFileUpload(files);
-          setTimeout(() => scrollToWorkspace(), 250);
+        onPickFromGallery={async (files) => {
+          await handleFileUpload(files);
+          setTimeout(() => scrollToWorkspace(), 120);
         }}
       />
 
@@ -413,13 +482,13 @@ export const DocumentScanner: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Thumbnails Sidebar */}
             <div className={`lg:col-span-3 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} p-4 space-y-3`}>
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800/40">
+              <div className={`flex items-center justify-between pb-2 border-b ${currentTheme.borderClass}`}>
                 <span className={`text-xs font-semibold uppercase tracking-wider ${currentTheme.textMutedClass}`}>
                   {t.scanner.pageCount} ({filteredPages.length})
                 </span>
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-medium"
+                  className={`text-xs ${currentTheme.accentTextClass} hover:opacity-80 flex items-center gap-1 font-medium`}
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t.scanner.addPage}</span>
@@ -434,15 +503,15 @@ export const DocumentScanner: React.FC = () => {
                     onClick={() => setActivePageIndex(idx)}
                     className={`group relative flex items-center gap-3 p-2 rounded-xl cursor-pointer transition-all border ${
                       activePageIndex === idx
-                        ? 'border-emerald-500 bg-emerald-500/10'
-                        : `border-transparent hover:bg-white/5`
+                        ? `${currentTheme.accentBorderClass} ${currentTheme.accentSoftBgClass}`
+                        : `border-transparent hover:opacity-90`
                     }`}
                   >
-                    <span className="w-6 h-6 rounded-full bg-slate-800 text-slate-200 text-xs flex items-center justify-center font-mono shrink-0">
+                    <span className={`w-6 h-6 rounded-full ${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass} text-xs flex items-center justify-center font-mono shrink-0`}>
                       {idx + 1}
                     </span>
 
-                    <div className="w-12 h-16 rounded overflow-hidden bg-slate-900 border border-slate-700/60 shrink-0">
+                    <div className={`w-12 h-16 rounded overflow-hidden ${currentTheme.bgClass} border ${currentTheme.borderClass} shrink-0`}>
                       <img
                         src={page.enhancedDataUrl}
                         alt={`Page ${idx + 1}`}
@@ -454,11 +523,11 @@ export const DocumentScanner: React.FC = () => {
                       <p className={`text-xs font-medium truncate ${currentTheme.textPrimaryClass}`}>
                         {page.title}
                       </p>
-                      <span className="text-[11px] text-emerald-400 block mt-0.5">
+                      <span className={`text-[11px] ${currentTheme.accentTextClass} block mt-0.5`}>
                         {getCategoryLabel(page.category)}
                       </span>
                       {page.universalResult && (
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 inline-block mt-0.5">
+                        <span className={`text-[9px] px-1.5 py-0.2 rounded ${currentTheme.accentSoftBgClass} inline-block mt-0.5`}>
                           ✓ النتائج جاهزة
                         </span>
                       )}
@@ -472,7 +541,7 @@ export const DocumentScanner: React.FC = () => {
                             reorderScannedPage(idx, idx - 1);
                             setActivePageIndex(idx - 1);
                           }}
-                          className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800"
+                          className={`p-1 rounded ${currentTheme.textMutedClass} hover:opacity-80`}
                           title={t.scanner.moveUp}
                         >
                           <ArrowUp className="w-3 h-3" />
@@ -485,7 +554,7 @@ export const DocumentScanner: React.FC = () => {
                             reorderScannedPage(idx, idx + 1);
                             setActivePageIndex(idx + 1);
                           }}
-                          className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800"
+                          className={`p-1 rounded ${currentTheme.textMutedClass} hover:opacity-80`}
                           title={t.scanner.moveDown}
                         >
                           <ArrowDown className="w-3 h-3" />
@@ -499,7 +568,7 @@ export const DocumentScanner: React.FC = () => {
                             setActivePageIndex(Math.max(0, filteredPages.length - 2));
                           }
                         }}
-                        className="p-1 rounded text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+                        className="p-1 rounded text-amber-400 hover:text-amber-300 hover:bg-amber-500/10"
                         title={t.common.delete}
                       >
                         <Trash2 className="w-3 h-3" />
@@ -510,11 +579,11 @@ export const DocumentScanner: React.FC = () => {
               </div>
 
               {/* Action: Export to PDF & Download Images */}
-              <div className="pt-3 border-t border-slate-800/40 space-y-2">
+              <div className={`pt-3 border-t ${currentTheme.borderClass} space-y-2`}>
                 <button
                   onClick={handleExportPdf}
                   disabled={isExportingPdf}
-                  className="w-full py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition-all disabled:opacity-50"
+                  className={`w-full py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl ${currentTheme.accentClass} flex items-center justify-center gap-2 shadow-lg transition-all disabled:opacity-50`}
                 >
                   <FileDown className="w-4 h-4" />
                   <span>{isExportingPdf ? 'جاري تصدير PDF...' : `تصدير كـ PDF (${filteredPages.length} صفحة)`}</span>
@@ -532,9 +601,9 @@ export const DocumentScanner: React.FC = () => {
                     });
                     showToast(`تم بدء تنزيل ${filteredPages.length} صورة ممسوحة 📥`, 'success');
                   }}
-                  className="w-full py-2 px-3 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center justify-center gap-2 transition-colors"
+                  className={`w-full py-2 px-3 text-xs font-semibold rounded-xl ${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass} border ${currentTheme.borderClass} flex items-center justify-center gap-2 transition-colors hover:opacity-85`}
                 >
-                  <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <Download className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
                   <span>تصدير كل الصور (JPG)</span>
                 </button>
               </div>
@@ -544,12 +613,12 @@ export const DocumentScanner: React.FC = () => {
             {activePage && (
               <div className={`lg:col-span-9 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} p-5 space-y-4`}>
                 {/* Toolstrip */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/40">
+                <div className={`flex flex-wrap items-center justify-between gap-3 pb-3 border-b ${currentTheme.borderClass}`}>
                   <div className="flex items-center gap-3">
                     <h3 className={`text-base font-bold ${currentTheme.textPrimaryClass}`}>
                       {activePage.title}
                     </h3>
-                    <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                    <span className={`text-xs px-2 py-0.5 rounded ${currentTheme.accentSoftBgClass} border ${currentTheme.borderClass}`}>
                       {getCategoryLabel(activePage.category)}
                     </span>
                   </div>
@@ -559,7 +628,7 @@ export const DocumentScanner: React.FC = () => {
                     <button
                       onClick={() => handleUniversalAnalysis()}
                       disabled={isAnalyzingUniversal}
-                      className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 hover:opacity-95 text-white flex items-center gap-1.5 shadow-md shadow-emerald-950 transition-all disabled:opacity-50"
+                      className={`px-3.5 py-1.5 text-xs font-bold rounded-lg ${currentTheme.accentClass} flex items-center gap-1.5 shadow-md transition-all disabled:opacity-50`}
                       title="فحص وتحليل ذكي فوري لكل شيء (معادلات، فواتير، تقارير، هويات) واستخراج النتائج"
                     >
                       <Sparkles className={`w-3.5 h-3.5 ${isAnalyzingUniversal ? 'animate-spin' : 'text-amber-300'}`} />
@@ -568,26 +637,26 @@ export const DocumentScanner: React.FC = () => {
 
                     <button
                       onClick={handleRotate}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${currentTheme.borderClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-1.5 transition-colors`}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} hover:opacity-85 ${currentTheme.textPrimaryClass} flex items-center gap-1.5 transition-colors`}
                       title={t.scanner.rotateRight}
                     >
-                      <RotateCw className="w-3.5 h-3.5 text-emerald-400" />
+                      <RotateCw className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
                       <span>تدوير</span>
                     </button>
 
                     <button
                       onClick={() => setIsCropOpen(true)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${currentTheme.borderClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-1.5 transition-colors`}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} hover:opacity-85 ${currentTheme.textPrimaryClass} flex items-center gap-1.5 transition-colors`}
                     >
-                      <Crop className="w-3.5 h-3.5 text-emerald-400" />
+                      <Crop className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
                       <span>{t.scanner.cropAndStraighten}</span>
                     </button>
 
                     <button
                       onClick={handleExtractText}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${currentTheme.borderClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-1.5 transition-colors`}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} hover:opacity-85 ${currentTheme.textPrimaryClass} flex items-center gap-1.5 transition-colors`}
                     >
-                      <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                      <FileText className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
                       <span>تفريغ محلي</span>
                     </button>
                   </div>
@@ -608,16 +677,16 @@ export const DocumentScanner: React.FC = () => {
 
                 {/* QR Code Detection Card (Offline Fast Display) */}
                 {activePage.qrResult && !currentDisplayedResult && (
-                  <div className="p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className={`p-4 rounded-xl border ${currentTheme.accentBorderClass} ${currentTheme.accentSoftBgClass} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}>
                     <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <div className={`w-9 h-9 rounded-lg ${currentTheme.accentClass} flex items-center justify-center shrink-0`}>
                         <QrCode className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <span className="text-xs font-bold text-emerald-300 block">
+                        <span className={`text-xs font-bold ${currentTheme.accentTextClass} block`}>
                           تم فك تشفير رمز الـ QR ({activePage.qrResult.type.toUpperCase()})
                         </span>
-                        <p className="text-xs text-slate-100 font-mono mt-0.5 break-all select-all">
+                        <p className={`text-xs ${currentTheme.textPrimaryClass} font-mono mt-0.5 break-all select-all`}>
                           {activePage.qrResult.data}
                         </p>
                       </div>
@@ -629,7 +698,7 @@ export const DocumentScanner: React.FC = () => {
                           href={activePage.qrResult.data}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1"
+                          className={`px-3 py-1.5 ${currentTheme.accentClass} text-xs font-semibold rounded-lg flex items-center gap-1`}
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span>فتح الرابط</span>
@@ -642,7 +711,7 @@ export const DocumentScanner: React.FC = () => {
                             showToast(t.common.copied, 'success');
                           }
                         }}
-                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg flex items-center gap-1"
+                        className={`px-3 py-1.5 ${currentTheme.cardBgClass} border ${currentTheme.borderClass} ${currentTheme.textPrimaryClass} text-xs font-semibold rounded-lg flex items-center gap-1`}
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>{t.common.copy}</span>
@@ -654,18 +723,18 @@ export const DocumentScanner: React.FC = () => {
                 {/* Filters Bar with Specialized Modes */}
                 <div className="space-y-1.5">
                   <span className={`text-xs font-semibold ${currentTheme.textMutedClass} flex items-center gap-1.5`}>
-                    <Sliders className="w-3.5 h-3.5 text-emerald-400" />
+                    <Sliders className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
                     <span>فلاتر التنقية المتخصصة:</span>
                   </span>
-                  <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-900/60 rounded-xl border border-slate-800/60">
+                  <div className={`flex flex-wrap items-center gap-1.5 p-1 ${currentTheme.surfaceMutedClass} rounded-xl border ${currentTheme.borderClass}`}>
                     {(['bw-document', 'magic-color', 'medical-clarity', 'receipt-thermal', 'grayscale', 'brighten', 'original', 'blueprint'] as ScanFilterType[]).map((f) => (
                       <button
                         key={f}
                         onClick={() => handleFilterChange(f)}
                         className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
                           activePage.filter === f
-                            ? 'bg-emerald-600 text-white shadow-sm font-semibold'
-                            : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+                            ? `${currentTheme.accentClass} shadow-sm font-semibold`
+                            : `${currentTheme.textMutedClass} hover:opacity-90`
                         }`}
                       >
                         {getFilterLabel(f)}
@@ -675,7 +744,7 @@ export const DocumentScanner: React.FC = () => {
                 </div>
 
                 {/* Document Canvas Display */}
-                <div className="relative min-h-[480px] max-h-[600px] bg-slate-950/80 rounded-xl border border-slate-800 flex items-center justify-center p-4 overflow-hidden">
+                <div className={`relative min-h-[480px] max-h-[600px] ${currentTheme.bgClass} rounded-xl border ${currentTheme.borderClass} flex items-center justify-center p-4 overflow-hidden`}>
                   <img
                     src={activePage.enhancedDataUrl}
                     alt={activePage.title}
@@ -689,16 +758,16 @@ export const DocumentScanner: React.FC = () => {
                     <span className={currentTheme.textMutedClass}>
                       العنصر {activePageIndex + 1} من {filteredPages.length}
                     </span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-slate-400">
-                      التصنيف: <strong>{getCategoryLabel(activePage.category)}</strong>
+                    <span className={currentTheme.textMutedClass}>·</span>
+                    <span className={currentTheme.textMutedClass}>
+                      التصنيف: <strong className={currentTheme.textPrimaryClass}>{getCategoryLabel(activePage.category)}</strong>
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleUniversalAnalysis()}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-semibold border border-emerald-500/40 flex items-center gap-1.5 transition-colors"
+                      className={`px-3 py-1.5 rounded-lg ${currentTheme.accentSoftBgClass} font-semibold border ${currentTheme.borderClass} flex items-center gap-1.5 transition-colors`}
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>فحص النتائج ⚡</span>
@@ -707,7 +776,7 @@ export const DocumentScanner: React.FC = () => {
                     <a
                       href={activePage.enhancedDataUrl}
                       download={`${activePage.category}_${activePageIndex + 1}.jpg`}
-                      className={`px-3 py-1.5 rounded-lg border ${currentTheme.borderClass} hover:bg-white/5 ${currentTheme.textPrimaryClass} flex items-center gap-1`}
+                      className={`px-3 py-1.5 rounded-lg border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} hover:opacity-85 ${currentTheme.textPrimaryClass} flex items-center gap-1`}
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>حفظ كصورة</span>
@@ -755,15 +824,15 @@ export const DocumentScanner: React.FC = () => {
       {/* OCR Text Extraction Modal */}
       {showOcrModal && activePage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className={`relative w-full max-w-2xl rounded-2xl border ${currentTheme.borderClass} bg-slate-950 text-white shadow-2xl p-6 space-y-4`}>
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className={`relative w-full max-w-2xl rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} shadow-2xl p-6 space-y-4`}>
+            <div className={`flex items-center justify-between border-b ${currentTheme.borderClass} pb-3`}>
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-emerald-400" />
+                <FileText className={`w-5 h-5 ${currentTheme.accentTextClass}`} />
                 <h3 className="font-bold text-base">{t.scanner.extractedTextTitle}</h3>
               </div>
               <button
                 onClick={() => setShowOcrModal(false)}
-                className="text-slate-400 hover:text-white"
+                className={`${currentTheme.textMutedClass} hover:opacity-80`}
               >
                 ✕
               </button>
@@ -771,8 +840,8 @@ export const DocumentScanner: React.FC = () => {
 
             {isOcrLoading ? (
               <div className="py-12 flex flex-col items-center justify-center gap-3">
-                <div className="w-8 h-8 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-                <p className="text-xs text-slate-400">جاري قراءة وتحليل النصوص...</p>
+                <div className={`w-8 h-8 border-2 ${currentTheme.accentBorderClass} border-t-transparent rounded-full animate-spin`} />
+                <p className={`text-xs ${currentTheme.textMutedClass}`}>جاري قراءة وتحليل النصوص...</p>
               </div>
             ) : (
               <>
@@ -780,7 +849,7 @@ export const DocumentScanner: React.FC = () => {
                   readOnly
                   value={activePage.extractedText || ''}
                   rows={8}
-                  className="w-full p-4 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 font-sans text-xs sm:text-sm leading-relaxed resize-none focus:outline-none"
+                  className={`w-full p-4 rounded-xl border ${currentTheme.inputBgClass} font-sans text-xs sm:text-sm leading-relaxed resize-none focus:outline-none`}
                 />
 
                 <div className="flex items-center justify-between pt-2">
@@ -791,7 +860,7 @@ export const DocumentScanner: React.FC = () => {
                         showToast(t.common.copied, 'success');
                       }
                     }}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 flex items-center gap-2 transition-colors"
+                    className={`px-4 py-2 text-xs font-semibold rounded-lg border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass} flex items-center gap-2 transition-colors`}
                   >
                     <Copy className="w-4 h-4" />
                     <span>{t.scanner.copyText}</span>
@@ -812,7 +881,7 @@ export const DocumentScanner: React.FC = () => {
                       }
                       setShowOcrModal(false);
                     }}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-2 transition-colors"
+                    className={`px-4 py-2 text-xs font-semibold rounded-lg ${currentTheme.accentClass} flex items-center gap-2 transition-colors`}
                   >
                     <Download className="w-4 h-4" />
                     <span>تصدير النص (.txt)</span>

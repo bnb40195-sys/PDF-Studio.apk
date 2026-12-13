@@ -25,13 +25,8 @@ export const SettingsView: React.FC = () => {
     }
   });
 
-  const isLight = currentTheme.mode === 'light';
-  const inputSurface = isLight
-    ? 'bg-white border-slate-300 text-slate-900'
-    : 'bg-black/25 border-white/15 text-slate-100';
-  const idleTileSurface = isLight
-    ? `${currentTheme.borderClass} bg-black/[0.03] hover:bg-black/[0.06]`
-    : `${currentTheme.borderClass} bg-white/[0.03] hover:bg-white/[0.07]`;
+  const inputSurface = currentTheme.inputBgClass;
+  const idleTileSurface = `${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} hover:opacity-90`;
 
   const handleLanguageChange = (lang: Language) => {
     updateSettings({ language: lang });
@@ -91,97 +86,97 @@ export const SettingsView: React.FC = () => {
             { id: 'fr', label: 'Français', sub: 'French (LTR)', flag: '🇫🇷' },
             { id: 'es', label: 'Español', sub: 'Spanish (LTR)', flag: '🇪🇸' },
           ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleLanguageChange(item.id as Language)}
-              className={`p-3.5 rounded-xl border text-right flex items-center justify-between transition-all ${
-                settings.language === item.id
-                  ? 'border-emerald-500 bg-emerald-500/15 ring-2 ring-emerald-500/20'
-                  : idleTileSurface
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="text-xl shrink-0">{item.flag}</span>
-                <div className="min-w-0">
-                  <p className={`text-sm font-bold truncate ${currentTheme.textPrimaryClass}`}>
-                    {item.label}
-                  </p>
-                  <span className={`text-[11px] block truncate ${currentTheme.textMutedClass}`}>
-                    {item.sub}
-                  </span>
-                </div>
-              </div>
-              {settings.language === item.id && (
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. Unified Single-Color Theme & Background Palette */}
-      <div className={`p-6 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} space-y-4`}>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-            <Palette className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className={`text-base font-bold ${currentTheme.textPrimaryClass}`}>
-              مظهر وخلفية التطبيق (لون موحد)
-            </h2>
-            <p className={`text-xs ${currentTheme.textMutedClass}`}>
-              اختر لوناً موحداً للخلفية والقوائم والبطاقات في كامل التطبيق
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
-          {backgroundThemes.map((theme) => {
-            const isSelected = settings.themeId === theme.id;
-            const themeName = theme.name[settings.language] || theme.name.ar;
-
-            return (
               <button
-                key={theme.id}
+                key={item.id}
                 type="button"
-                onClick={() => handleThemeChange(theme.id)}
-                className={`p-3.5 rounded-xl border text-right flex items-center justify-between gap-3 transition-all ${
-                  isSelected
-                    ? 'border-emerald-500 bg-emerald-500/15 ring-2 ring-emerald-500/20'
+                onClick={() => handleLanguageChange(item.id as Language)}
+                className={`p-3.5 rounded-xl border text-right flex items-center justify-between transition-all ${
+                  settings.language === item.id
+                    ? `${currentTheme.accentBorderClass} ${currentTheme.accentSoftBgClass} ring-2`
                     : idleTileSurface
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-10 h-10 rounded-xl border shrink-0 shadow-sm ${
-                      theme.mode === 'light' ? 'border-black/15' : 'border-white/20'
-                    }`}
-                    style={{ backgroundColor: theme.previewColor }}
-                  />
+                  <span className="text-xl shrink-0">{item.flag}</span>
                   <div className="min-w-0">
-                    <p className={`text-xs sm:text-sm font-bold truncate ${currentTheme.textPrimaryClass}`}>
-                      {themeName}
+                    <p className={`text-sm font-bold truncate ${currentTheme.textPrimaryClass}`}>
+                      {item.label}
                     </p>
-                    <span className={`text-[11px] ${currentTheme.textMutedClass}`}>
-                      {theme.mode === 'dark' ? 'لون داكن موحد' : 'لون فاتح موحد'}
+                    <span className={`text-[11px] block truncate ${currentTheme.textMutedClass}`}>
+                      {item.sub}
                     </span>
                   </div>
                 </div>
-
-                {isSelected && (
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                {settings.language === item.id && (
+                  <Check className={`w-4 h-4 ${currentTheme.accentTextClass} shrink-0`} />
                 )}
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
+
+        {/* 2. Unified Single-Color Theme & Background Palette */}
+        <div className={`p-6 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} space-y-4`}>
+          <div className="flex items-center gap-3">
+            <div className={`w-10 h-10 rounded-xl ${currentTheme.accentSoftBgClass} flex items-center justify-center`}>
+              <Palette className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className={`text-base font-bold ${currentTheme.textPrimaryClass}`}>
+                مظهر وخلفية التطبيق (لون موحد)
+              </h2>
+              <p className={`text-xs ${currentTheme.textMutedClass}`}>
+                اختر لوناً موحداً للخلفية والقوائم والبطاقات في كامل التطبيق
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+            {backgroundThemes.map((theme) => {
+              const isSelected = settings.themeId === theme.id;
+              const themeName = theme.name[settings.language] || theme.name.ar;
+
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  onClick={() => handleThemeChange(theme.id)}
+                  className={`p-3.5 rounded-xl border text-right flex items-center justify-between gap-3 transition-all ${
+                    isSelected
+                      ? `${currentTheme.accentBorderClass} ${currentTheme.accentSoftBgClass} ring-2`
+                      : idleTileSurface
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl border shrink-0 shadow-sm ${
+                        theme.mode === 'light' ? 'border-black/15' : 'border-white/20'
+                      }`}
+                      style={{ backgroundColor: theme.previewColor }}
+                    />
+                    <div className="min-w-0">
+                      <p className={`text-xs sm:text-sm font-bold truncate ${currentTheme.textPrimaryClass}`}>
+                        {themeName}
+                      </p>
+                      <span className={`text-[11px] ${currentTheme.textMutedClass}`}>
+                        {theme.mode === 'dark' ? 'لون داكن موحد' : 'لون فاتح موحد'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {isSelected && (
+                    <Check className={`w-4 h-4 ${currentTheme.accentTextClass} shrink-0`} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
       </div>
 
       {/* 3. PDF Export Preferences */}
       <div className={`p-6 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} space-y-4`}>
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
             <FileCheck className="w-5 h-5" />
           </div>
           <div>
@@ -257,7 +252,7 @@ export const SettingsView: React.FC = () => {
       <div className={`p-6 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} space-y-4`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+            <div className={`w-10 h-10 rounded-xl ${currentTheme.accentSoftBgClass} flex items-center justify-center shrink-0`}>
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
@@ -283,7 +278,7 @@ export const SettingsView: React.FC = () => {
         {phonePath && (
           <div className={`p-3 rounded-xl border flex items-center justify-between gap-3 text-xs ${inputSurface}`}>
             <span className={`${currentTheme.textMutedClass} shrink-0`}>المسار المحدد:</span>
-            <span className="font-mono text-emerald-500 truncate">{phonePath}</span>
+            <span className={`font-mono ${currentTheme.accentTextClass} truncate`}>{phonePath}</span>
           </div>
         )}
       </div>
@@ -293,7 +288,7 @@ export const SettingsView: React.FC = () => {
         <button
           type="button"
           onClick={handleReset}
-          className={`px-4 py-2 text-xs font-medium ${currentTheme.textMutedClass} hover:text-rose-400 transition-colors flex items-center gap-2`}
+          className={`px-4 py-2 text-xs font-medium ${currentTheme.textMutedClass} hover:text-amber-400 transition-colors flex items-center gap-2`}
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>{t.settings.resetDefaults}</span>

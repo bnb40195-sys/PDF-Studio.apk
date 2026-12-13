@@ -49,6 +49,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const renderTaskRef = useRef<any>(null);
 
   const [pdfDoc, setPdfDoc] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -118,29 +119,55 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
     }
   }, []);
 
-  // Initialize PDF.js document when openedPdf changes
+  // Initialize PDF.js document when openedPdf changes (with Arabic CMap & standard fonts)
   useEffect(() => {
-    if (!openedPdf?.url) {
+    if (!openedPdf?.url && !openedPdf?.arrayBuffer) {
       setPdfDoc(null);
       setTotalPages(1);
       setThumbnails({});
       return;
     }
 
+    let isCancelled = false;
+    let loadingTask: any = null;
     setThumbnails({});
+
     if (window.pdfjsLib) {
-      window.pdfjsLib
-        .getDocument(openedPdf.url)
-        .promise.then((loadedPdf: any) => {
+      const source = openedPdf.arrayBuffer
+        ? { data: new Uint8Array(openedPdf.arrayBuffer.slice(0)) }
+        : { url: openedPdf.url };
+
+      loadingTask = window.pdfjsLib.getDocument({
+        ...source,
+        cMapUrl: '/pdfjs/cmaps/',
+        cMapPacked: true,
+        standardFontDataUrl: '/pdfjs/standard_fonts/',
+        useSystemFonts: true,
+        disableFontFace: false,
+        isEvalSupported: false,
+      });
+
+      loadingTask.promise
+        .then((loadedPdf: any) => {
+          if (isCancelled) return;
           setPdfDoc(loadedPdf);
           setTotalPages(loadedPdf.numPages);
           setCurrentPage(1);
           setJumpPageInput('1');
         })
         .catch((err: any) => {
-          console.warn('PDF.js render error, fallback to iframe viewer', err);
+          if (!isCancelled) {
+            console.warn('PDF.js render error, fallback to iframe viewer', err);
+          }
         });
     }
+
+    return () => {
+      isCancelled = true;
+      if (loadingTask && typeof loadingTask.destroy === 'function') {
+        loadingTask.destroy().catch(() => {});
+      }
+    };
   }, [openedPdf]);
 
   // Generate page thumbnails progressively for bottom strip
@@ -156,10 +183,12 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
           const page = await pdfDoc.getPage(p);
           const viewport = page.getViewport({ scale: 0.25 });
           const offscreen = document.createElement('canvas');
+          offscreen.dir = 'ltr';
           offscreen.width = viewport.width;
           offscreen.height = viewport.height;
           const ctx = offscreen.getContext('2d');
           if (ctx) {
+            ctx.direction = 'ltr';
             await page.render({ canvasContext: ctx, viewport }).promise;
             const thumbUrl = offscreen.toDataURL('image/jpeg', 0.72);
             if (!cancelled) {
@@ -178,7 +207,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
     };
   }, [pdfDoc]);
 
-  // Render active page onto main canvas
+  // Render active page onto main canvas (with explicit LTR context + HiDPI)
   useEffect(() => {
     if (!pdfDoc || !canvasRef.current) return;
 
@@ -186,9 +215,19 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
     setIsRendering(true);
     setJumpPageInput(String(currentPage));
 
+    if (renderTaskRef.current) {
+      try {
+        renderTaskRef.current.cancel();
+      } catch {
+        // ignore cancel error
+      }
+      renderTaskRef.current = null;
+    }
+
     pdfDoc.getPage(currentPage).then((page: any) => {
       if (isCancelled) return;
 
+      const outputScale = Math.min(window.devicePixelRatio || 1, 2.5);
       const viewport = page.getViewport({ scale, rotation });
       const canvas = canvasRef.current;
       if (!canvas) return;
@@ -196,21 +235,46 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
       const context = canvas.getContext('2d');
       if (!context) return;
 
-      canvas.height = viewport.height;
-      canvas.width = viewport.width;
+      canvas.dir = 'ltr';
+      canvas.width = Math.floor(viewport.width * outputScale);
+      canvas.height = Math.floor(viewport.height * outputScale);
+      canvas.style.width = `${Math.floor(viewport.width)}px`;
 
-      page
-        .render({
-          canvasContext: context,
-          viewport,
-        })
-        .promise.then(() => {
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.direction = 'ltr';
+      context.textAlign = 'left';
+
+      const transform =
+        outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
+
+      const renderTask = page.render({
+        canvasContext: context,
+        transform,
+        viewport,
+      });
+      renderTaskRef.current = renderTask;
+
+      renderTask.promise
+        .then(() => {
           if (!isCancelled) setIsRendering(false);
+        })
+        .catch((err: any) => {
+          if (err?.name !== 'RenderingCancelledException' && !isCancelled) {
+            console.warn('Page render error', err);
+            setIsRendering(false);
+          }
         });
     });
 
     return () => {
       isCancelled = true;
+      if (renderTaskRef.current) {
+        try {
+          renderTaskRef.current.cancel();
+        } catch {
+          // ignore
+        }
+      }
     };
   }, [pdfDoc, currentPage, scale, rotation]);
 
@@ -296,10 +360,12 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
         const page = await pdfDoc.getPage(p);
         const viewport = page.getViewport({ scale: 1.5 });
         const offscreenCanvas = document.createElement('canvas');
+        offscreenCanvas.dir = 'ltr';
         offscreenCanvas.width = viewport.width;
         offscreenCanvas.height = viewport.height;
         const ctx = offscreenCanvas.getContext('2d');
         if (ctx) {
+          ctx.direction = 'ltr';
           await page.render({ canvasContext: ctx, viewport }).promise;
           const dataUrl = offscreenCanvas.toDataURL('image/jpeg', 0.92);
           importedList.push({
@@ -369,20 +435,20 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
   const isLightMode = currentTheme.mode === 'light';
 
   return (
-    <div className={`flex flex-col min-h-[calc(100vh-8.5rem)] rounded-2xl overflow-hidden border ${currentTheme.borderClass} ${isLightMode ? 'bg-white text-slate-900' : 'bg-slate-950 text-white'}`}>
+    <div className={`flex flex-col min-h-[calc(100vh-8.5rem)] rounded-2xl overflow-hidden border ${currentTheme.borderClass} ${currentTheme.bgClass} ${currentTheme.textPrimaryClass}`}>
       <input
         type="file"
         ref={fileInputRef}
         accept="application/pdf"
-        className="hidden"
+        className="sr-only"
         onChange={(e) => {
           if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
           e.target.value = '';
         }}
       />
 
-      {/* Top Reader Toolbar (matching screenshot 5) */}
-      <div className={`flex items-center justify-between px-3 sm:px-5 py-3 border-b ${isLightMode ? 'bg-white border-slate-200 text-slate-800' : 'bg-slate-900 border-slate-800 text-slate-100'}`}>
+      {/* Top Reader Toolbar */}
+      <div className={`flex items-center justify-between px-3 sm:px-5 py-3 border-b ${currentTheme.cardBgClass} ${currentTheme.borderClass} ${currentTheme.textPrimaryClass}`}>
         {/* Right side in RTL: Back arrow + Doc title */}
         <div className="flex items-center gap-2.5 min-w-0">
           {onBack && (
@@ -399,7 +465,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
             <p className="text-xs sm:text-sm font-bold truncate max-w-[160px] sm:max-w-xs">
               {openedPdf?.name || 'document.pdf'}
             </p>
-            <p className="text-[10px] text-slate-400">
+            <p className={`text-[10px] ${currentTheme.textMutedClass}`}>
               {currentPage} / {totalPages} {t.common.pages}
             </p>
           </div>
@@ -420,7 +486,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
             type="button"
             onClick={() => setShowSearchBar((prev) => !prev)}
             className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
-              showSearchBar ? 'bg-red-600/15 text-red-500' : 'hover:bg-slate-500/15'
+              showSearchBar ? currentTheme.accentSoftBgClass : 'hover:bg-slate-500/15'
             }`}
             title="الانتقال إلى صفحة وتكبير"
           >
@@ -443,7 +509,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
               setScale((prev) => (prev > 1.1 ? 1.0 : 1.35));
             }}
             className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
-              !fitWidth ? 'bg-red-600/15 text-red-500' : 'hover:bg-slate-500/15'
+              !fitWidth ? currentTheme.accentSoftBgClass : 'hover:bg-slate-500/15'
             }`}
             title="تبديل ملاءمة العرض"
           >
@@ -462,11 +528,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
           {/* More Dropdown */}
           {showMoreMenu && (
             <div
-              className={`absolute left-0 top-11 z-40 w-56 rounded-2xl border shadow-2xl p-1.5 space-y-0.5 ${
-                isLightMode
-                  ? 'bg-white border-slate-200 text-slate-800'
-                  : 'bg-slate-900 border-slate-700 text-slate-100'
-              }`}
+              className={`absolute left-0 top-11 z-40 w-56 rounded-2xl border shadow-2xl p-1.5 space-y-0.5 ${currentTheme.cardBgClass} ${currentTheme.borderClass} ${currentTheme.textPrimaryClass}`}
             >
               <button
                 type="button"
@@ -476,7 +538,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
                 }}
                 className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right"
               >
-                <Upload className="w-4 h-4 text-red-500" />
+                <Upload className="w-4 h-4 text-blue-500" />
                 <span>فتح ملف PDF آخر</span>
               </button>
               <button
@@ -487,7 +549,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
                 }}
                 className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right"
               >
-                <Stamp className="w-4 h-4 text-purple-500" />
+                <Stamp className="w-4 h-4 text-teal-500" />
                 <span>إضافة علامة مائية</span>
               </button>
               <button
@@ -522,7 +584,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
                 onClick={handleDownloadPdf}
                 className="w-full px-3 py-2.5 text-xs font-medium rounded-xl hover:bg-slate-500/15 flex items-center gap-2.5 text-right"
               >
-                <FileDown className="w-4 h-4 text-red-500" />
+                <FileDown className="w-4 h-4 text-blue-500" />
                 <span>تنزيل ملف PDF</span>
               </button>
               <button
@@ -544,25 +606,21 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
       {/* Expandable Jump-to-page & Zoom Bar */}
       {showSearchBar && (
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b text-xs ${
-            isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/80 border-slate-800'
-          }`}
+          className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b text-xs ${currentTheme.surfaceMutedClass} ${currentTheme.borderClass}`}
         >
           <form onSubmit={handleJumpPageSubmit} className="flex items-center gap-2">
-            <span className="text-slate-400">صفحة:</span>
+            <span className={currentTheme.textMutedClass}>صفحة:</span>
             <input
               type="number"
               min={1}
               max={totalPages}
               value={jumpPageInput}
               onChange={(e) => setJumpPageInput(e.target.value)}
-              className={`w-16 px-2 py-1 rounded-lg border text-center font-mono ${
-                isLightMode ? 'bg-white border-slate-300' : 'bg-slate-950 border-slate-700'
-              }`}
+              className={`w-16 px-2 py-1 rounded-lg border text-center font-mono ${currentTheme.inputBgClass}`}
             />
             <button
               type="submit"
-              className="px-3 py-1 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-500"
+              className={`px-3 py-1 rounded-lg font-semibold ${currentTheme.accentClass}`}
             >
               انتقال
             </button>
@@ -592,9 +650,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
 
       {/* Main Canvas Viewport */}
       <div
-        className={`relative flex-1 min-h-[420px] sm:min-h-[540px] flex items-center justify-center p-4 sm:p-6 overflow-auto ${
-          isLightMode ? 'bg-slate-100/80' : 'bg-slate-950'
-        }`}
+        className={`relative flex-1 min-h-[420px] sm:min-h-[540px] flex items-center justify-center p-4 sm:p-6 overflow-auto ${currentTheme.bgClass}`}
         onClick={() => showMoreMenu && setShowMoreMenu(false)}
       >
         {/* Previous / Next Page Floating Arrows */}
@@ -622,12 +678,17 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
         )}
 
         {openedPdf && pdfDoc ? (
-          <div className="relative shadow-2xl rounded-sm overflow-hidden bg-white">
-            <canvas ref={canvasRef} className="block max-w-full h-auto" />
+          <div dir="ltr" className="relative shadow-2xl rounded-sm overflow-hidden bg-white">
+            <canvas
+              ref={canvasRef}
+              dir="ltr"
+              style={{ direction: 'ltr' }}
+              className="block max-w-full h-auto"
+            />
             {isRendering && (
               <div className="absolute inset-0 bg-black/25 backdrop-blur-xs flex items-center justify-center">
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900/90 rounded-lg text-xs text-white">
-                  <RefreshCw className="w-4 h-4 animate-spin text-red-500" />
+                  <RefreshCw className="w-4 h-4 animate-spin text-blue-500" />
                   <span>{t.viewer.renderingPage}</span>
                 </div>
               </div>
@@ -641,30 +702,28 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
           />
         ) : null}
 
-        {/* Floating Circular Red Edit FAB (matching screenshot 5) */}
+        {/* Floating Circular Edit FAB */}
         <button
           type="button"
           onClick={() => setShowEditSheet(true)}
-          className="absolute bottom-5 left-5 sm:left-7 z-20 w-14 h-14 rounded-full bg-red-600 hover:bg-red-500 text-white shadow-2xl shadow-red-900/40 flex items-center justify-center transition-transform active:scale-95"
+          className={`absolute bottom-5 left-5 sm:left-7 z-20 w-14 h-14 rounded-full ${currentTheme.accentClass} shadow-2xl flex items-center justify-center transition-transform active:scale-95`}
           title="تحرير PDF"
         >
           <Pencil className="w-6 h-6" />
         </button>
       </div>
 
-      {/* Red Reading Progress Bar */}
-      <div className={`w-full h-1 ${isLightMode ? 'bg-slate-200' : 'bg-slate-800'}`}>
+      {/* Reading Progress Bar */}
+      <div className={`w-full h-1 ${currentTheme.surfaceMutedClass}`}>
         <div
-          className="h-full bg-red-600 transition-all duration-300"
+          className={`h-full ${currentTheme.accentBarClass} transition-all duration-300`}
           style={{ width: `${progressPercent}%` }}
         />
       </div>
 
-      {/* Bottom Horizontal Numbered Page Thumbnail Strip (matching screenshot 5) */}
+      {/* Bottom Horizontal Numbered Page Thumbnail Strip */}
       <div
-        className={`px-3 py-3 border-t overflow-x-auto no-scrollbar ${
-          isLightMode ? 'bg-slate-100 border-slate-200' : 'bg-slate-900 border-slate-800'
-        }`}
+        className={`px-3 py-3 border-t overflow-x-auto no-scrollbar ${currentTheme.cardBgClass} ${currentTheme.borderClass}`}
       >
         <div className="flex items-center gap-2.5 min-w-max">
           {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => {
@@ -678,8 +737,8 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
                 onClick={() => setCurrentPage(pageNum)}
                 className={`relative w-14 h-20 rounded-md overflow-hidden shrink-0 bg-white transition-all ${
                   isActive
-                    ? 'ring-2 ring-red-600 border border-red-600 scale-105 shadow-md'
-                    : 'border border-slate-300 dark:border-slate-700 opacity-85 hover:opacity-100'
+                    ? `ring-2 border ${currentTheme.accentBorderClass} scale-105 shadow-md`
+                    : `border ${currentTheme.borderClass} opacity-85 hover:opacity-100`
                 }`}
               >
                 {thumb ? (
@@ -697,7 +756,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
                 {/* Corner Page Badge */}
                 <span
                   className={`absolute top-0 right-0 min-w-[20px] h-5 px-1 text-[10px] font-bold flex items-center justify-center rounded-bl-md ${
-                    isActive ? 'bg-red-600 text-white' : 'bg-slate-600/85 text-white'
+                    isActive ? currentTheme.accentClass : 'bg-slate-600/85 text-white'
                   }`}
                 >
                   {pageNum}
@@ -711,16 +770,16 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
       {/* Edit Quick Actions Modal Sheet */}
       {showEditSheet && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-slate-950 border border-slate-800 text-white p-5 space-y-3 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className={`w-full max-w-md rounded-2xl ${currentTheme.cardBgClass} border ${currentTheme.borderClass} ${currentTheme.textPrimaryClass} p-5 space-y-3 shadow-2xl`}>
+            <div className={`flex items-center justify-between border-b ${currentTheme.borderClass} pb-3`}>
               <div className="flex items-center gap-2">
-                <Pencil className="w-5 h-5 text-red-500" />
+                <Pencil className={`w-5 h-5 ${currentTheme.accentTextClass}`} />
                 <h3 className="font-bold text-sm">أدوات تحرير الصفحة والمستند</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowEditSheet(false)}
-                className="p-1 text-slate-400 hover:text-white"
+                className={`p-1 ${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -733,24 +792,24 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
                   setShowEditSheet(false);
                   setShowWatermarkModal(true);
                 }}
-                className="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center gap-3 text-right transition-colors"
+                className={`w-full p-3 rounded-xl ${currentTheme.surfaceMutedClass} border ${currentTheme.borderClass} flex items-center gap-3 text-right transition-colors`}
               >
-                <Stamp className="w-5 h-5 text-purple-400 shrink-0" />
+                <Stamp className="w-5 h-5 text-teal-400 shrink-0" />
                 <div>
                   <p className="text-xs font-bold">إضافة علامة مائية على الملف</p>
-                  <p className="text-[11px] text-slate-400">ختم نص مائل على جميع الصفحات وحفظه</p>
+                  <p className={`text-[11px] ${currentTheme.textMutedClass}`}>ختم نص مائل على جميع الصفحات وحفظه</p>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={handleSendToScanner}
-                className="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center gap-3 text-right transition-colors"
+                className={`w-full p-3 rounded-xl ${currentTheme.surfaceMutedClass} border ${currentTheme.borderClass} flex items-center gap-3 text-right transition-colors`}
               >
                 <ScanLine className="w-5 h-5 text-emerald-400 shrink-0" />
                 <div>
                   <p className="text-xs font-bold">إرسال الصفحة الحالية للماسح</p>
-                  <p className="text-[11px] text-slate-400">تطبيق الفلاتر، القص، وتحسين جودة الصفحة</p>
+                  <p className={`text-[11px] ${currentTheme.textMutedClass}`}>تطبيق الفلاتر، القص، وتحسين جودة الصفحة</p>
                 </div>
               </button>
 
@@ -761,12 +820,12 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
                     setShowEditSheet(false);
                     onEditInCreator();
                   }}
-                  className="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center gap-3 text-right transition-colors"
+                  className={`w-full p-3 rounded-xl ${currentTheme.surfaceMutedClass} border ${currentTheme.borderClass} flex items-center gap-3 text-right transition-colors`}
                 >
                   <FilePlus className="w-5 h-5 text-sky-400 shrink-0" />
                   <div>
                     <p className="text-xs font-bold">إنشاء أو تصميم مستند PDF جديد</p>
-                    <p className="text-[11px] text-slate-400">فتح استوديو تصميم العقود والفواتير والشهادات</p>
+                    <p className={`text-[11px] ${currentTheme.textMutedClass}`}>فتح استوديو تصميم العقود والفواتير والشهادات</p>
                   </div>
                 </button>
               )}
@@ -778,28 +837,28 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
       {/* Watermark Dialog */}
       {showWatermarkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-slate-950 text-white shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className={`relative w-full max-w-md rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} shadow-2xl p-6 space-y-4`}>
+            <div className={`flex items-center justify-between border-b ${currentTheme.borderClass} pb-3`}>
               <div className="flex items-center gap-2">
-                <Stamp className="w-5 h-5 text-red-500" />
+                <Stamp className={`w-5 h-5 ${currentTheme.accentTextClass}`} />
                 <h3 className="font-bold text-base">إضافة علامة مائية على الـ PDF</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowWatermarkModal(false)}
-                className="text-slate-400 hover:text-white"
+                className={`${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs text-slate-300">نص العلامة المائية:</label>
+              <label className={`text-xs ${currentTheme.textMutedClass}`}>نص العلامة المائية:</label>
               <input
                 type="text"
                 value={watermarkInput}
                 onChange={(e) => setWatermarkInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-red-500"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none ${currentTheme.inputBgClass}`}
               />
             </div>
 
@@ -807,14 +866,14 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ onBack, onEditInCreator })
               <button
                 type="button"
                 onClick={() => setShowWatermarkModal(false)}
-                className="px-4 py-2 text-xs text-slate-400 hover:text-white"
+                className={`px-4 py-2 text-xs ${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`}
               >
                 {t.common.cancel}
               </button>
               <button
                 type="button"
                 onClick={handleApplyWatermark}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-500 text-white shadow-sm flex items-center gap-2"
+                className={`px-4 py-2 text-xs font-semibold rounded-lg ${currentTheme.accentClass} shadow-sm flex items-center gap-2`}
               >
                 <span>تطبيق وتحميل النسخة المائية</span>
               </button>

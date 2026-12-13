@@ -185,59 +185,48 @@ ${result.summary}`;
     showToast('تم نقل البيانات بنجاح إلى صانع الـ PDF', 'success');
   };
 
+  const isLight = currentTheme.mode === 'light';
+  const subPanelMuted = isLight
+    ? 'bg-black/[0.03] border-black/10'
+    : 'bg-white/[0.03] border-white/10';
+  const neutralBtnClass = `${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass} border ${currentTheme.borderClass} ${
+    isLight ? 'hover:bg-black/10' : 'hover:bg-white/10'
+  }`;
+
   const getCategoryIcon = () => {
     switch (result.detectedType) {
       case 'math_equation':
-        return <Calculator className="w-5 h-5 text-amber-400" />;
+        return <Calculator className="w-5 h-5 text-amber-500" />;
       case 'invoice_receipt':
-        return <Receipt className="w-5 h-5 text-emerald-400" />;
+        return <Receipt className="w-5 h-5 text-emerald-500" />;
       case 'medical_prescription':
-        return <Stethoscope className="w-5 h-5 text-sky-400" />;
+        return <Stethoscope className="w-5 h-5 text-sky-500" />;
       case 'id_card_passport':
-        return <CreditCard className="w-5 h-5 text-indigo-400" />;
+        return <CreditCard className="w-5 h-5 text-cyan-500" />;
       case 'business_card':
-        return <UserCheck className="w-5 h-5 text-purple-400" />;
+        return <UserCheck className="w-5 h-5 text-blue-500" />;
       case 'qr_barcode':
-        return <QrCode className="w-5 h-5 text-teal-400" />;
+        return <QrCode className="w-5 h-5 text-teal-500" />;
       default:
-        return <Sparkles className="w-5 h-5 text-emerald-400" />;
-    }
-  };
-
-  const getCategoryThemeColors = () => {
-    switch (result.detectedType) {
-      case 'math_equation':
-        return 'border-amber-500/40 bg-amber-950/20 text-amber-300';
-      case 'invoice_receipt':
-        return 'border-emerald-500/40 bg-emerald-950/20 text-emerald-300';
-      case 'medical_prescription':
-        return 'border-sky-500/40 bg-sky-950/20 text-sky-300';
-      case 'id_card_passport':
-        return 'border-indigo-500/40 bg-indigo-950/20 text-indigo-300';
-      case 'business_card':
-        return 'border-purple-500/40 bg-purple-950/20 text-purple-300';
-      case 'qr_barcode':
-        return 'border-teal-500/40 bg-teal-950/20 text-teal-300';
-      default:
-        return 'border-emerald-500/40 bg-emerald-950/20 text-emerald-300';
+        return <Sparkles className={`w-5 h-5 ${currentTheme.accentTextClass}`} />;
     }
   };
 
   return (
-    <div className={`rounded-2xl border ${getCategoryThemeColors()} p-5 space-y-4 shadow-xl transition-all`}>
+    <div className={`rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} p-5 space-y-4 shadow-xl transition-all`}>
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/60">
+      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b ${currentTheme.borderClass}`}>
         <div className="flex items-start sm:items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 shadow-sm shrink-0">
+          <div className={`p-2.5 rounded-xl ${currentTheme.surfaceMutedClass} border ${currentTheme.borderClass} shadow-sm shrink-0`}>
             {getCategoryIcon()}
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-800">
+              <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass}`}>
                 {result.typeLabel}
               </span>
               {result.confidence && (
-                <span className="text-[11px] text-slate-400 font-mono">
+                <span className={`text-[11px] ${currentTheme.textMutedClass} font-mono`}>
                   دقة التحقق: {result.confidence}
                 </span>
               )}
@@ -254,10 +243,10 @@ ${result.summary}`;
             <button
               onClick={onReanalyze}
               disabled={isAnalyzing}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 flex items-center gap-1.5 transition-all disabled:opacity-50"
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg ${neutralBtnClass} flex items-center gap-1.5 transition-all disabled:opacity-50`}
               title="إعادة الفحص والتحليل"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isAnalyzing ? 'animate-spin text-emerald-400' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isAnalyzing ? `animate-spin ${currentTheme.accentTextClass}` : ''}`} />
               <span>إعادة فحص</span>
             </button>
           )}
@@ -267,16 +256,16 @@ ${result.summary}`;
               `${result.title}\n\n${result.summary}\n\n${result.extractedText}`,
               'all'
             )}
-            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 flex items-center gap-1.5 transition-all"
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg ${neutralBtnClass} flex items-center gap-1.5 transition-all`}
           >
-            {copiedKey === 'all' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedKey === 'all' ? <Check className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} /> : <Copy className="w-3.5 h-3.5" />}
             <span>نسخ النتائج</span>
           </button>
 
           <button
             onClick={exportOfficialReportPdf}
             disabled={isExportingPdf}
-            className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 shadow-sm transition-all"
+            className={`px-3.5 py-1.5 text-xs font-bold rounded-lg ${currentTheme.accentClass} flex items-center gap-1.5 shadow-sm transition-all`}
           >
             <FileDown className="w-3.5 h-3.5" />
             <span>{isExportingPdf ? t.common.loading : 'تصدير تقرير PDF'}</span>
@@ -285,42 +274,42 @@ ${result.summary}`;
       </div>
 
       {/* Summary Box */}
-      <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80">
-        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">
+      <div className={`p-3.5 rounded-xl ${currentTheme.surfaceMutedClass} border ${currentTheme.borderClass}`}>
+        <p className={`text-xs sm:text-sm ${currentTheme.textPrimaryClass} leading-relaxed font-sans`}>
           {result.summary}
         </p>
       </div>
 
       {/* 1. MATH EQUATION SOLVER RESULT */}
       {result.mathSolution && (
-        <div className="p-4 rounded-xl border border-amber-500/50 bg-amber-950/30 space-y-3">
+        <div className={`p-4 rounded-xl border border-amber-500/40 ${isLight ? 'bg-amber-50/70' : 'bg-amber-500/10'} space-y-3`}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+            <span className={`text-xs font-bold ${isLight ? 'text-amber-700' : 'text-amber-300'} flex items-center gap-1.5`}>
               <Calculator className="w-4 h-4" />
               <span>المعادلة الرياضية المحلولة:</span>
             </span>
             <button
               onClick={() => copyToClipboard(result.mathSolution!.equation, 'math-eq')}
-              className="text-xs text-amber-400 hover:text-amber-200 flex items-center gap-1"
+              className={`text-xs ${isLight ? 'text-amber-700 hover:text-amber-900' : 'text-amber-400 hover:text-amber-200'} flex items-center gap-1`}
             >
-              {copiedKey === 'math-eq' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              {copiedKey === 'math-eq' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
               <span>نسخ المعادلة</span>
             </button>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-950/90 border border-amber-500/30 text-amber-200 font-mono text-sm sm:text-base text-center tracking-wider font-bold">
+          <div className={`p-3 rounded-lg ${currentTheme.inputBgClass} border border-amber-500/30 ${isLight ? 'text-amber-800' : 'text-amber-200'} font-mono text-sm sm:text-base text-center tracking-wider font-bold`}>
             {result.mathSolution.equation}
           </div>
 
           {result.mathSolution.steps && result.mathSolution.steps.length > 0 && (
             <div className="space-y-1.5 pt-1">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+              <span className={`text-[11px] font-semibold ${currentTheme.textMutedClass} uppercase tracking-wider block`}>
                 خطوات الحل المنطقي بالتفصيل:
               </span>
-              <div className="space-y-1 text-xs text-slate-200">
+              <div className={`space-y-1 text-xs ${currentTheme.textPrimaryClass}`}>
                 {result.mathSolution.steps.map((step, idx) => (
-                  <div key={idx} className="flex items-start gap-2 bg-slate-900/60 p-2 rounded-lg border border-slate-800">
-                    <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                  <div key={idx} className={`flex items-start gap-2 ${currentTheme.cardBgClass} p-2 rounded-lg border ${currentTheme.borderClass}`}>
+                    <span className={`w-5 h-5 rounded-full bg-amber-500/20 ${isLight ? 'text-amber-700' : 'text-amber-300'} text-[10px] font-bold flex items-center justify-center shrink-0`}>
                       {idx + 1}
                     </span>
                     <span className="leading-relaxed">{step}</span>
@@ -331,21 +320,21 @@ ${result.summary}`;
           )}
 
           {/* Final Answer Highlight */}
-          <div className="p-3 rounded-xl bg-gradient-to-r from-emerald-950/80 to-teal-950/80 border border-emerald-500/60 flex items-center justify-between gap-3">
+          <div className={`p-3 rounded-xl ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} flex items-center justify-between gap-3`}>
             <div className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+              <CheckCircle className={`w-5 h-5 ${currentTheme.accentTextClass} shrink-0`} />
               <div>
-                <span className="text-[10px] uppercase font-bold text-emerald-400 block">
+                <span className={`text-[10px] uppercase font-bold ${currentTheme.accentTextClass} block`}>
                   الناتج والحل النهائي (Final Result)
                 </span>
-                <span className="text-sm sm:text-base font-bold text-white font-mono">
+                <span className={`text-sm sm:text-base font-bold ${currentTheme.textPrimaryClass} font-mono`}>
                   {result.mathSolution.finalAnswer}
                 </span>
               </div>
             </div>
             <button
               onClick={() => copyToClipboard(result.mathSolution!.finalAnswer, 'math-ans')}
-              className="px-2.5 py-1 text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 rounded-lg font-medium"
+              className={`px-2.5 py-1 text-xs ${currentTheme.accentClass} rounded-lg font-medium`}
             >
               {copiedKey === 'math-ans' ? 'تم النسخ' : 'نسخ الناتج'}
             </button>
@@ -355,14 +344,14 @@ ${result.summary}`;
 
       {/* 2. INVOICE & FINANCIALS BREAKDOWN */}
       {result.financials && (
-        <div className="p-4 rounded-xl border border-emerald-500/50 bg-emerald-950/30 space-y-3">
+        <div className={`p-4 rounded-xl border ${currentTheme.accentBorderClass} ${currentTheme.accentSoftBgClass} space-y-3`}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+            <span className={`text-xs font-bold ${currentTheme.accentTextClass} flex items-center gap-1.5`}>
               <Receipt className="w-4 h-4" />
               <span>تفاصيل الفاتورة المالية والضريبية:</span>
             </span>
             {result.financials.invoiceNumber && (
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">
+              <span className={`text-xs font-mono px-2 py-0.5 rounded ${currentTheme.cardBgClass} border ${currentTheme.borderClass} ${currentTheme.textPrimaryClass}`}>
                 رقم: {result.financials.invoiceNumber}
               </span>
             )}
@@ -370,30 +359,30 @@ ${result.summary}`;
 
           {/* Key totals cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">الجهة / المتجر</span>
-              <span className="text-xs font-bold text-white truncate block mt-0.5">
+            <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+              <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>الجهة / المتجر</span>
+              <span className={`text-xs font-bold ${currentTheme.textPrimaryClass} truncate block mt-0.5`}>
                 {result.financials.vendorName || 'غير محدد'}
               </span>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">المبلغ قبل الضريبة</span>
-              <span className="text-xs font-bold text-slate-200 block mt-0.5 font-mono">
+            <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+              <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>المبلغ قبل الضريبة</span>
+              <span className={`text-xs font-bold ${currentTheme.textPrimaryClass} block mt-0.5 font-mono`}>
                 {result.financials.subtotal || '-'} {result.financials.currency || ''}
               </span>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">ضريبة القيمة المضافة</span>
-              <span className="text-xs font-bold text-amber-300 block mt-0.5 font-mono">
+            <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+              <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>ضريبة القيمة المضافة</span>
+              <span className={`text-xs font-bold ${isLight ? 'text-amber-700' : 'text-amber-300'} block mt-0.5 font-mono`}>
                 {result.financials.tax || '-'} {result.financials.currency || ''}
               </span>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-emerald-950/80 border border-emerald-500/50">
-              <span className="text-[10px] text-emerald-400 font-bold block">الإجمالي الكلي المطلوب</span>
-              <span className="text-sm font-extrabold text-white block mt-0.5 font-mono">
+            <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.accentBorderClass}`}>
+              <span className={`text-[10px] ${currentTheme.accentTextClass} font-bold block`}>الإجمالي الكلي المطلوب</span>
+              <span className={`text-sm font-extrabold ${currentTheme.textPrimaryClass} block mt-0.5 font-mono`}>
                 {result.financials.totalAmount || '-'} {result.financials.currency || ''}
               </span>
             </div>
@@ -401,21 +390,21 @@ ${result.summary}`;
 
           {/* Line items table if available */}
           {result.financials.lineItems && result.financials.lineItems.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-slate-800">
+            <div className={`overflow-x-auto rounded-lg border ${currentTheme.borderClass}`}>
               <table className="w-full text-xs text-right">
-                <thead className="bg-slate-900 text-slate-400 text-[10px] uppercase">
+                <thead className={`${currentTheme.surfaceMutedClass} ${currentTheme.textMutedClass} text-[10px] uppercase`}>
                   <tr>
                     <th className="p-2">البند / الوصف</th>
                     <th className="p-2 text-center">الكمية</th>
                     <th className="p-2 text-left">المبلغ</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 bg-slate-950/60">
+                <tbody className={`divide-y ${isLight ? 'divide-black/10' : 'divide-white/10'} ${currentTheme.cardBgClass}`}>
                   {result.financials.lineItems.map((item, i) => (
                     <tr key={i}>
-                      <td className="p-2 font-medium text-slate-200">{item.description}</td>
-                      <td className="p-2 text-center font-mono text-slate-400">{item.quantity || 1}</td>
-                      <td className="p-2 text-left font-mono text-emerald-400 font-bold">{item.amount || '-'}</td>
+                      <td className={`p-2 font-medium ${currentTheme.textPrimaryClass}`}>{item.description}</td>
+                      <td className={`p-2 text-center font-mono ${currentTheme.textMutedClass}`}>{item.quantity || 1}</td>
+                      <td className={`p-2 text-left font-mono ${currentTheme.accentTextClass} font-bold`}>{item.amount || '-'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -427,30 +416,30 @@ ${result.summary}`;
 
       {/* 3. MEDICAL PRESCRIPTION & CLINICAL DATA */}
       {result.medicalData && (
-        <div className="p-4 rounded-xl border border-sky-500/50 bg-sky-950/30 space-y-3">
+        <div className={`p-4 rounded-xl border border-sky-500/40 ${isLight ? 'bg-sky-50/70' : 'bg-sky-500/10'} space-y-3`}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-sky-300 flex items-center gap-1.5">
+            <span className={`text-xs font-bold ${isLight ? 'text-sky-700' : 'text-sky-300'} flex items-center gap-1.5`}>
               <Stethoscope className="w-4 h-4" />
               <span>البيانات الطبية والوصفة العلاجية:</span>
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">اسم المريض</span>
-              <span className="text-xs font-bold text-white block mt-0.5">
+            <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+              <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>اسم المريض</span>
+              <span className={`text-xs font-bold ${currentTheme.textPrimaryClass} block mt-0.5`}>
                 {result.medicalData.patientName || 'مريض معتمد'}
               </span>
             </div>
-            <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">الطبيب / العيادة</span>
-              <span className="text-xs font-bold text-white block mt-0.5">
+            <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+              <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>الطبيب / العيادة</span>
+              <span className={`text-xs font-bold ${currentTheme.textPrimaryClass} block mt-0.5`}>
                 {result.medicalData.doctorName || 'استشاري معتمد'}
               </span>
             </div>
-            <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">التشخيص السريري</span>
-              <span className="text-xs font-bold text-sky-300 block mt-0.5">
+            <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+              <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>التشخيص السريري</span>
+              <span className={`text-xs font-bold ${isLight ? 'text-sky-700' : 'text-sky-300'} block mt-0.5`}>
                 {result.medicalData.diagnosis || 'استشارة وفحص عام'}
               </span>
             </div>
@@ -459,19 +448,19 @@ ${result.summary}`;
           {/* Medications list */}
           {result.medicalData.medications && result.medicalData.medications.length > 0 && (
             <div className="space-y-2">
-              <span className="text-[11px] font-semibold text-slate-400 block">الأدوية الموصوفة والجرعات:</span>
+              <span className={`text-[11px] font-semibold ${currentTheme.textMutedClass} block`}>الأدوية الموصوفة والجرعات:</span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {result.medicalData.medications.map((med, idx) => (
-                  <div key={idx} className="p-2.5 rounded-lg bg-slate-900 border border-sky-500/30 space-y-1">
+                  <div key={idx} className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border border-sky-500/30 space-y-1`}>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-white">{med.name}</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">
+                      <span className={`text-xs font-bold ${currentTheme.textPrimaryClass}`}>{med.name}</span>
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/20 ${isLight ? 'text-sky-700' : 'text-sky-300'} font-bold`}>
                         {med.dosage}
                       </span>
                     </div>
-                    <p className="text-[11px] text-emerald-300 font-medium">التكرار: {med.frequency}</p>
+                    <p className={`text-[11px] ${currentTheme.accentTextClass} font-medium`}>التكرار: {med.frequency}</p>
                     {med.instructions && (
-                      <p className="text-[10px] text-slate-400">{med.instructions}</p>
+                      <p className={`text-[10px] ${currentTheme.textMutedClass}`}>{med.instructions}</p>
                     )}
                   </div>
                 ))}
@@ -480,8 +469,8 @@ ${result.summary}`;
           )}
 
           {result.medicalData.recommendations && (
-            <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 text-xs text-slate-300">
-              <strong className="text-sky-300">توصيات الطبيب: </strong>
+            <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass} text-xs ${currentTheme.textPrimaryClass}`}>
+              <strong className={isLight ? 'text-sky-700' : 'text-sky-300'}>توصيات الطبيب: </strong>
               {result.medicalData.recommendations}
             </div>
           )}
@@ -490,41 +479,41 @@ ${result.summary}`;
 
       {/* 4. ID CARD / PASSPORT DATA */}
       {result.idCardData && (
-        <div className="p-4 rounded-xl border border-indigo-500/50 bg-indigo-950/30 space-y-3">
-          <span className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+        <div className={`p-4 rounded-xl border border-cyan-500/40 ${isLight ? 'bg-cyan-50/70' : 'bg-cyan-500/10'} space-y-3`}>
+          <span className={`text-xs font-bold ${isLight ? 'text-cyan-700' : 'text-cyan-300'} flex items-center gap-1.5`}>
             <CreditCard className="w-4 h-4" />
             <span>بيانات الوثيقة الرسمية / بطاقة الهوية:</span>
           </span>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {result.idCardData.fullName && (
-              <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">الاسم الكامل</span>
-                <span className="text-xs font-bold text-white block mt-0.5">{result.idCardData.fullName}</span>
+              <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+                <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>الاسم الكامل</span>
+                <span className={`text-xs font-bold ${currentTheme.textPrimaryClass} block mt-0.5`}>{result.idCardData.fullName}</span>
               </div>
             )}
             {result.idCardData.idNumber && (
-              <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">رقم الهوية / الجواز</span>
-                <span className="text-xs font-mono font-bold text-emerald-400 block mt-0.5 select-all">{result.idCardData.idNumber}</span>
+              <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+                <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>رقم الهوية / الجواز</span>
+                <span className={`text-xs font-mono font-bold ${currentTheme.accentTextClass} block mt-0.5 select-all`}>{result.idCardData.idNumber}</span>
               </div>
             )}
             {result.idCardData.nationality && (
-              <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">الجنسية</span>
-                <span className="text-xs font-bold text-slate-200 block mt-0.5">{result.idCardData.nationality}</span>
+              <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+                <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>الجنسية</span>
+                <span className={`text-xs font-bold ${currentTheme.textPrimaryClass} block mt-0.5`}>{result.idCardData.nationality}</span>
               </div>
             )}
             {result.idCardData.birthDate && (
-              <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">تاريخ الميلاد</span>
-                <span className="text-xs font-mono text-slate-300 block mt-0.5">{result.idCardData.birthDate}</span>
+              <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+                <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>تاريخ الميلاد</span>
+                <span className={`text-xs font-mono ${currentTheme.textPrimaryClass} block mt-0.5`}>{result.idCardData.birthDate}</span>
               </div>
             )}
             {result.idCardData.expiryDate && (
-              <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">تاريخ الانتهاء</span>
-                <span className="text-xs font-mono text-amber-300 block mt-0.5">{result.idCardData.expiryDate}</span>
+              <div className={`p-2.5 rounded-lg ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+                <span className={`text-[10px] ${currentTheme.textMutedClass} block`}>تاريخ الانتهاء</span>
+                <span className={`text-xs font-mono ${isLight ? 'text-amber-700' : 'text-amber-300'} block mt-0.5`}>{result.idCardData.expiryDate}</span>
               </div>
             )}
           </div>
@@ -533,15 +522,15 @@ ${result.summary}`;
 
       {/* 5. BUSINESS CARD & CONTACT EXPORT */}
       {result.contactData && (
-        <div className="p-4 rounded-xl border border-purple-500/50 bg-purple-950/30 space-y-3">
+        <div className={`p-4 rounded-xl border border-blue-500/40 ${isLight ? 'bg-blue-50/70' : 'bg-blue-500/10'} space-y-3`}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-purple-300 flex items-center gap-1.5">
+            <span className={`text-xs font-bold ${isLight ? 'text-blue-700' : 'text-blue-300'} flex items-center gap-1.5`}>
               <UserCheck className="w-4 h-4" />
               <span>بطاقة العمل والاتصال:</span>
             </span>
             <button
               onClick={downloadVCard}
-              className="px-3 py-1 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm"
+              className={`px-3 py-1 ${currentTheme.accentClass} rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm`}
             >
               <Download className="w-3.5 h-3.5" />
               <span>حفظ كجهة اتصال (vCard)</span>
@@ -550,50 +539,50 @@ ${result.summary}`;
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             {result.contactData.fullName && (
-              <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                <span className="text-slate-400 text-[10px] block">الاسم:</span>
-                <span className="font-bold text-white">{result.contactData.fullName}</span>
+              <div className={`p-2 rounded ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+                <span className={`${currentTheme.textMutedClass} text-[10px] block`}>الاسم:</span>
+                <span className={`font-bold ${currentTheme.textPrimaryClass}`}>{result.contactData.fullName}</span>
               </div>
             )}
             {result.contactData.jobTitle && (
-              <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                <span className="text-slate-400 text-[10px] block">المسمى الوظيفي:</span>
-                <span className="font-medium text-purple-300">{result.contactData.jobTitle}</span>
+              <div className={`p-2 rounded ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+                <span className={`${currentTheme.textMutedClass} text-[10px] block`}>المسمى الوظيفي:</span>
+                <span className={`font-medium ${isLight ? 'text-blue-700' : 'text-blue-300'}`}>{result.contactData.jobTitle}</span>
               </div>
             )}
             {result.contactData.company && (
-              <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                <span className="text-slate-400 text-[10px] block">الشركة / المؤسسة:</span>
-                <span className="font-medium text-slate-200">{result.contactData.company}</span>
+              <div className={`p-2 rounded ${currentTheme.cardBgClass} border ${currentTheme.borderClass}`}>
+                <span className={`${currentTheme.textMutedClass} text-[10px] block`}>الشركة / المؤسسة:</span>
+                <span className={`font-medium ${currentTheme.textPrimaryClass}`}>{result.contactData.company}</span>
               </div>
             )}
             {result.contactData.phone && (
-              <div className="p-2 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
+              <div className={`p-2 rounded ${currentTheme.cardBgClass} border ${currentTheme.borderClass} flex items-center justify-between`}>
                 <div>
-                  <span className="text-slate-400 text-[10px] block">رقم الهاتف:</span>
-                  <a href={`tel:${result.contactData.phone}`} className="font-mono text-emerald-400 hover:underline">
+                  <span className={`${currentTheme.textMutedClass} text-[10px] block`}>رقم الهاتف:</span>
+                  <a href={`tel:${result.contactData.phone}`} className={`font-mono ${currentTheme.accentTextClass} hover:underline`}>
                     {result.contactData.phone}
                   </a>
                 </div>
                 <button
                   onClick={() => copyToClipboard(result.contactData!.phone!, 'phone')}
-                  className="p-1 text-slate-400 hover:text-white"
+                  className={`p-1 ${currentTheme.textMutedClass} hover:opacity-80`}
                 >
                   <Copy className="w-3 h-3" />
                 </button>
               </div>
             )}
             {result.contactData.email && (
-              <div className="p-2 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
+              <div className={`p-2 rounded ${currentTheme.cardBgClass} border ${currentTheme.borderClass} flex items-center justify-between`}>
                 <div>
-                  <span className="text-slate-400 text-[10px] block">البريد الإلكتروني:</span>
-                  <a href={`mailto:${result.contactData.email}`} className="font-mono text-sky-400 hover:underline">
+                  <span className={`${currentTheme.textMutedClass} text-[10px] block`}>البريد الإلكتروني:</span>
+                  <a href={`mailto:${result.contactData.email}`} className="font-mono text-sky-500 hover:underline">
                     {result.contactData.email}
                   </a>
                 </div>
                 <button
                   onClick={() => copyToClipboard(result.contactData!.email!, 'email')}
-                  className="p-1 text-slate-400 hover:text-white"
+                  className={`p-1 ${currentTheme.textMutedClass} hover:opacity-80`}
                 >
                   <Copy className="w-3 h-3" />
                 </button>
@@ -606,8 +595,8 @@ ${result.summary}`;
       {/* Key Fields Grid (for all categories) */}
       {result.keyFields && result.keyFields.length > 0 && (
         <div className="space-y-2">
-          <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-emerald-400" />
+          <span className={`text-xs font-semibold ${currentTheme.textMutedClass} flex items-center gap-1.5`}>
+            <Layers className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
             <span>البيانات والحقول المستخرجة:</span>
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -616,22 +605,22 @@ ${result.summary}`;
                 key={idx}
                 className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${
                   field.highlight
-                    ? 'border-emerald-500/40 bg-emerald-950/30'
-                    : 'border-slate-800 bg-slate-900/60'
+                    ? `${currentTheme.accentBorderClass} ${currentTheme.accentSoftBgClass}`
+                    : `${currentTheme.borderClass} ${currentTheme.surfaceMutedClass}`
                 }`}
               >
                 <div className="min-w-0">
-                  <span className="text-[10px] text-slate-400 block truncate">{field.label}</span>
-                  <span className="text-xs font-bold text-slate-100 truncate block mt-0.5">
+                  <span className={`text-[10px] ${currentTheme.textMutedClass} block truncate`}>{field.label}</span>
+                  <span className={`text-xs font-bold ${currentTheme.textPrimaryClass} truncate block mt-0.5`}>
                     {field.value}
                   </span>
                 </div>
                 <button
                   onClick={() => copyToClipboard(field.value, `field_${idx}`)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 shrink-0"
+                  className={`p-1.5 rounded-lg ${currentTheme.textMutedClass} ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'} shrink-0`}
                 >
                   {copiedKey === `field_${idx}` ? (
-                    <Check className="w-3 h-3 text-emerald-400" />
+                    <Check className={`w-3 h-3 ${currentTheme.accentTextClass}`} />
                   ) : (
                     <Copy className="w-3 h-3" />
                   )}
@@ -644,8 +633,8 @@ ${result.summary}`;
 
       {/* Recommended Action Items */}
       {result.actionItems && result.actionItems.length > 0 && (
-        <div className="p-3 rounded-xl bg-slate-900/50 border border-slate-800 space-y-1.5">
-          <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
+        <div className={`p-3 rounded-xl ${subPanelMuted} border space-y-1.5`}>
+          <span className={`text-[11px] font-semibold ${currentTheme.accentTextClass} flex items-center gap-1`}>
             <CheckCircle className="w-3.5 h-3.5" />
             <span>إجراءات مقترحة فورية:</span>
           </span>
@@ -653,7 +642,7 @@ ${result.summary}`;
             {result.actionItems.map((action, idx) => (
               <span
                 key={idx}
-                className="text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-200 border border-slate-700/60"
+                className={`text-xs px-2.5 py-1 rounded-lg ${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass} border ${currentTheme.borderClass}`}
               >
                 ✓ {action}
               </span>
@@ -663,13 +652,13 @@ ${result.summary}`;
       )}
 
       {/* Extracted Text & Translation Accordion */}
-      <div className="border-t border-slate-800/60 pt-3">
+      <div className={`border-t ${currentTheme.borderClass} pt-3`}>
         <button
           onClick={() => setShowFullText(!showFullText)}
-          className="w-full flex items-center justify-between text-xs text-slate-400 hover:text-slate-200 py-1"
+          className={`w-full flex items-center justify-between text-xs ${currentTheme.textMutedClass} hover:opacity-80 py-1`}
         >
           <span className="flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-emerald-400" />
+            <FileText className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
             <span>عرض النص المفرغ كاملاً والترجمة ({result.extractedText.length} حرف)</span>
           </span>
           {showFullText ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -678,10 +667,10 @@ ${result.summary}`;
         {showFullText && (
           <div className="mt-2 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-400">النص المستخرج:</span>
+              <span className={currentTheme.textMutedClass}>النص المستخرج:</span>
               <button
                 onClick={() => copyToClipboard(result.extractedText, 'fulltext')}
-                className="text-emerald-400 hover:underline flex items-center gap-1"
+                className={`${currentTheme.accentTextClass} hover:underline flex items-center gap-1`}
               >
                 {copiedKey === 'fulltext' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                 <span>نسخ النص الكامل</span>
@@ -691,16 +680,16 @@ ${result.summary}`;
               readOnly
               rows={4}
               value={result.extractedText}
-              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-mono text-xs resize-none"
+              className={`w-full p-3 rounded-xl ${currentTheme.inputBgClass} border ${currentTheme.borderClass} ${currentTheme.textPrimaryClass} font-mono text-xs resize-none`}
             />
 
             {result.translatedText && (
               <div className="space-y-1 pt-1">
-                <span className="text-xs text-sky-400 flex items-center gap-1">
+                <span className="text-xs text-sky-500 flex items-center gap-1">
                   <Globe className="w-3 h-3" />
                   <span>الترجمة العربية:</span>
                 </span>
-                <div className="p-3 rounded-xl bg-sky-950/20 border border-sky-900/40 text-xs text-slate-200">
+                <div className={`p-3 rounded-xl ${isLight ? 'bg-sky-50/70' : 'bg-sky-500/10'} border border-sky-500/30 text-xs ${currentTheme.textPrimaryClass}`}>
                   {result.translatedText}
                 </div>
               </div>
@@ -710,10 +699,10 @@ ${result.summary}`;
       </div>
 
       {/* Bottom Conversion / Integration bar */}
-      <div className="pt-2 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-2.5">
+      <div className={`pt-2 border-t ${currentTheme.borderClass} flex flex-wrap items-center justify-between gap-2.5`}>
         <button
           onClick={sendToAiCreator}
-          className="px-4 py-2 text-xs font-semibold rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white flex items-center gap-1.5 shadow-sm transition-all"
+          className={`px-4 py-2 text-xs font-semibold rounded-lg ${currentTheme.accentClass} flex items-center gap-1.5 shadow-sm transition-all`}
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>توليد ملف PDF رسمي من هذه النتائج</span>
@@ -722,7 +711,7 @@ ${result.summary}`;
         {onClose && (
           <button
             onClick={onClose}
-            className="text-xs text-slate-400 hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-800"
+            className={`text-xs ${currentTheme.textMutedClass} px-3 py-1.5 rounded-lg ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'}`}
           >
             إخفاء لوحة النتائج
           </button>

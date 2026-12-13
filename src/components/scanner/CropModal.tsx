@@ -70,16 +70,16 @@ export const CropModal: React.FC<CropModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className={`relative w-full max-w-3xl rounded-2xl overflow-hidden border ${currentTheme.borderClass} bg-slate-950 text-white shadow-2xl flex flex-col`}>
+      <div className={`relative w-full max-w-3xl rounded-2xl overflow-hidden border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} shadow-2xl flex flex-col`}>
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-900/60">
+        <div className={`flex items-center justify-between px-5 py-4 border-b ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass}`}>
           <div className="flex items-center gap-2">
-            <Crop className="w-5 h-5 text-emerald-400" />
+            <Crop className={`w-5 h-5 ${currentTheme.accentTextClass}`} />
             <h3 className="font-semibold text-sm sm:text-base">{t.scanner.cropModalTitle}</h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className={`p-1.5 rounded-lg ${currentTheme.textMutedClass} ${currentTheme.mode === 'light' ? 'hover:bg-black/10' : 'hover:bg-white/10'} transition-colors`}
           >
             <X className="w-5 h-5" />
           </button>
@@ -132,26 +132,26 @@ export const CropModal: React.FC<CropModalProps> = ({
         </div>
 
         {/* Sliders & presets */}
-        <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 space-y-3">
+        <div className={`px-6 py-4 ${currentTheme.surfaceMutedClass} border-t ${currentTheme.borderClass} space-y-3`}>
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2">
-              <span className="text-slate-400">تعديل الهوامش:</span>
+              <span className={currentTheme.textMutedClass}>تعديل الهوامش:</span>
               <button
                 onClick={setA4Preset}
-                className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 transition-colors"
+                className={`px-2.5 py-1 ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} rounded border ${currentTheme.borderClass} hover:opacity-85 transition-colors`}
               >
                 نمط A4 متوازن
               </button>
               <button
                 onClick={handleReset}
-                className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 transition-colors flex items-center gap-1"
+                className={`px-2.5 py-1 ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} rounded border ${currentTheme.borderClass} hover:opacity-85 transition-colors flex items-center gap-1`}
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>{t.scanner.resetCrop}</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-4 text-slate-400">
+            <div className={`flex items-center gap-4 ${currentTheme.textMutedClass}`}>
               <label className="flex items-center gap-2">
                 <span>أفقي:</span>
                 <input
@@ -187,14 +187,14 @@ export const CropModal: React.FC<CropModalProps> = ({
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+              className={`px-4 py-2 text-xs font-medium ${currentTheme.textMutedClass} hover:opacity-80 transition-colors`}
             >
               {t.common.cancel}
             </button>
             <button
               onClick={handleApply}
               disabled={isProcessing}
-              className="px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center gap-2 shadow-sm transition-colors disabled:opacity-50"
+              className={`px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg ${currentTheme.accentClass} flex items-center gap-2 shadow-sm transition-colors disabled:opacity-50`}
             >
               <Check className="w-4 h-4" />
               <span>{isProcessing ? t.common.loading : t.scanner.applyCrop}</span>

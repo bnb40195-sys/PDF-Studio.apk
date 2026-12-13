@@ -60,7 +60,8 @@ export const ScannerPdfViewer: React.FC<Props> = ({
 
   // Handle external PDF file selection
   const handleFileChange = async (file: File) => {
-    if (!file || file.type !== 'application/pdf') {
+    const isPdf = file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'));
+    if (!isPdf) {
       showToast('يرجى اختيار ملف بصيغة PDF صالحة', 'warning');
       return;
     }
@@ -113,7 +114,12 @@ export const ScannerPdfViewer: React.FC<Props> = ({
     }
 
     if (window.pdfjsLib) {
-      window.pdfjsLib.getDocument(openedPdf.url).promise.then((loadedPdf: any) => {
+      window.pdfjsLib.getDocument({
+        url: openedPdf.url,
+        cMapUrl: '/pdfjs/cmaps/',
+        cMapPacked: true,
+        standardFontDataUrl: '/pdfjs/standard_fonts/',
+      }).promise.then((loadedPdf: any) => {
         setPdfDoc(loadedPdf);
         setTotalPages(loadedPdf.numPages);
         setCurrentPage(1);
@@ -258,32 +264,39 @@ export const ScannerPdfViewer: React.FC<Props> = ({
     }
   };
 
+  const isLight = currentTheme.mode === 'light';
+  const neutralBtnClass = `${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass} border ${currentTheme.borderClass} ${
+    isLight ? 'hover:bg-black/10' : 'hover:bg-white/10'
+  }`;
+
   return (
-    <div className={`rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} p-4 sm:p-5 space-y-4 shadow-xl transition-all`}>
-      {/* Hidden file input */}
+    <div className={`rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} p-4 sm:p-5 space-y-4 shadow-xl transition-all`}>
+      {/* File input */}
       <input
         type="file"
         ref={fileInputRef}
-        accept="application/pdf"
-        className="hidden"
+        accept="application/pdf,.pdf"
+        className="sr-only"
         onChange={(e) => {
-          if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
+          const f = e.target.files?.[0];
+          if (f) handleFileChange(f);
+          e.target.value = '';
         }}
       />
 
       {/* Top Header / Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/60">
+      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b ${currentTheme.borderClass}`}>
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+          <div className={`w-9 h-9 rounded-xl ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} flex items-center justify-center shrink-0`}>
             <FileText className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className={`text-base sm:text-lg font-bold ${currentTheme.textPrimaryClass}`}>
                 عارض ومحرر ملفات الـ PDF المدمج
               </h2>
               {openedPdf && (
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <span className={`text-[11px] font-mono px-2 py-0.5 rounded ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass}`}>
                   {openedPdf.name}
                 </span>
               )}
@@ -296,14 +309,12 @@ export const ScannerPdfViewer: React.FC<Props> = ({
 
         {/* Top actions */}
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
-
-
           {!openedPdf && (
             <button
               onClick={handleLoadDemoPdf}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 flex items-center gap-1.5 transition-all"
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg ${neutralBtnClass} flex items-center gap-1.5 transition-all`}
             >
-              <FileCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <FileCheck className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
               <span>ملف تجريبي</span>
             </button>
           )}
@@ -311,7 +322,7 @@ export const ScannerPdfViewer: React.FC<Props> = ({
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              className={`p-1.5 rounded-lg ${currentTheme.textMutedClass} ${isLight ? 'hover:bg-black/10' : 'hover:bg-white/10'}`}
               title="إغلاق العارض والعودة للماسح"
             >
               <X className="w-4 h-4" />
@@ -324,15 +335,15 @@ export const ScannerPdfViewer: React.FC<Props> = ({
         /* Empty PDF dropzone */
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="border-2 border-dashed border-slate-700/80 hover:border-emerald-500/60 rounded-xl p-8 sm:p-12 text-center flex flex-col items-center justify-center cursor-pointer transition-colors bg-slate-950/40"
+          className={`border-2 border-dashed ${currentTheme.borderClass} rounded-xl p-8 sm:p-12 text-center flex flex-col items-center justify-center cursor-pointer transition-colors ${currentTheme.surfaceMutedClass} hover:opacity-90`}
         >
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-3">
+          <div className={`w-12 h-12 rounded-xl ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} flex items-center justify-center mb-3`}>
             <FolderOpen className="w-6 h-6" />
           </div>
-          <h3 className="text-sm sm:text-base font-bold text-slate-200">
+          <h3 className={`text-sm sm:text-base font-bold ${currentTheme.textPrimaryClass}`}>
             انقر هنا لاختيار ملف PDF أو اسحبه وأفلته
           </h3>
-          <p className="mt-1 text-xs text-slate-400 max-w-sm">
+          <p className={`mt-1 text-xs ${currentTheme.textMutedClass} max-w-sm`}>
             يمكنك استعراض أي ملف PDF مباشرة داخل الماسح، واستخراج صفحاته لتنقيتها وتعديلها وتحويلها لملفات ممسوحة بدقة عالية.
           </p>
         </div>
@@ -340,26 +351,26 @@ export const ScannerPdfViewer: React.FC<Props> = ({
         /* Active PDF viewer area */
         <div className="space-y-4">
           {/* Controls Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-slate-900/80 rounded-xl border border-slate-800 text-xs">
+          <div className={`flex flex-wrap items-center justify-between gap-3 p-2 ${currentTheme.surfaceMutedClass} rounded-xl border ${currentTheme.borderClass} text-xs`}>
             {/* Page navigation */}
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                 disabled={currentPage <= 1 || isRendering}
-                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-40 transition-colors"
+                className={`p-1.5 rounded-lg ${currentTheme.textPrimaryClass} ${isLight ? 'hover:bg-black/10' : 'hover:bg-white/10'} disabled:opacity-40 transition-colors`}
                 title="الصفحة السابقة"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
 
-              <span className="px-2 text-xs font-mono text-slate-200 font-bold">
+              <span className={`px-2 text-xs font-mono ${currentTheme.textPrimaryClass} font-bold`}>
                 صفحة {currentPage} من {totalPages}
               </span>
 
               <button
                 onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                 disabled={currentPage >= totalPages || isRendering}
-                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-40 transition-colors"
+                className={`p-1.5 rounded-lg ${currentTheme.textPrimaryClass} ${isLight ? 'hover:bg-black/10' : 'hover:bg-white/10'} disabled:opacity-40 transition-colors`}
                 title="الصفحة التالية"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -370,19 +381,19 @@ export const ScannerPdfViewer: React.FC<Props> = ({
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setScale(s => Math.max(0.6, s - 0.2))}
-                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
+                className={`p-1.5 rounded-lg ${currentTheme.textPrimaryClass} ${isLight ? 'hover:bg-black/10' : 'hover:bg-white/10'}`}
                 title="تصغير"
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
 
-              <span className="px-1 text-[11px] font-mono text-slate-400">
+              <span className={`px-1 text-[11px] font-mono ${currentTheme.textMutedClass}`}>
                 {Math.round(scale * 100)}%
               </span>
 
               <button
                 onClick={() => setScale(s => Math.min(2.5, s + 0.2))}
-                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
+                className={`p-1.5 rounded-lg ${currentTheme.textPrimaryClass} ${isLight ? 'hover:bg-black/10' : 'hover:bg-white/10'}`}
                 title="تكبير"
               >
                 <ZoomIn className="w-4 h-4" />
@@ -390,7 +401,7 @@ export const ScannerPdfViewer: React.FC<Props> = ({
 
               <button
                 onClick={() => setScale(1.2)}
-                className="px-2 py-1 text-[11px] text-slate-400 hover:text-slate-200"
+                className={`px-2 py-1 text-[11px] ${currentTheme.textMutedClass} hover:opacity-80`}
               >
                 100%
               </button>
@@ -400,7 +411,7 @@ export const ScannerPdfViewer: React.FC<Props> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={handleImportCurrentPage}
-                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-1.5 shadow-sm transition-all"
+                className={`px-3 py-1.5 rounded-lg ${currentTheme.accentClass} font-semibold flex items-center gap-1.5 shadow-sm transition-all`}
                 title="استيراد هذه الصفحة إلى الماسح الضوئي لمعالجتها وفحصها"
               >
                 <ScanLine className="w-3.5 h-3.5" />
@@ -411,7 +422,7 @@ export const ScannerPdfViewer: React.FC<Props> = ({
                 <button
                   onClick={handleImportAllPages}
                   disabled={isImportingAll}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-semibold border border-emerald-500/30 flex items-center gap-1.5 transition-all disabled:opacity-50"
+                  className={`px-3 py-1.5 rounded-lg ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} font-semibold flex items-center gap-1.5 transition-all disabled:opacity-50`}
                   title="استيراد جميع الصفحات دفعة واحدة"
                 >
                   <Layers className="w-3.5 h-3.5" />
@@ -421,16 +432,16 @@ export const ScannerPdfViewer: React.FC<Props> = ({
 
               <button
                 onClick={() => setShowWatermarkModal(true)}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center gap-1 transition-colors"
+                className={`px-2.5 py-1.5 rounded-lg ${neutralBtnClass} flex items-center gap-1 transition-colors`}
                 title="إضافة علامة مائية"
               >
-                <Stamp className="w-3.5 h-3.5 text-amber-400" />
+                <Stamp className="w-3.5 h-3.5 text-amber-500" />
                 <span>علامة مائية</span>
               </button>
 
               <button
                 onClick={handleSavePageAsImage}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center gap-1 transition-colors"
+                className={`px-2.5 py-1.5 rounded-lg ${neutralBtnClass} flex items-center gap-1 transition-colors`}
                 title="حفظ الصفحة كصورة"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -440,16 +451,16 @@ export const ScannerPdfViewer: React.FC<Props> = ({
           </div>
 
           {/* Canvas Viewport */}
-          <div className="relative min-h-[460px] max-h-[640px] bg-slate-950/90 rounded-xl border border-slate-800 flex items-center justify-center p-4 overflow-auto">
+          <div dir="ltr" className={`relative min-h-[460px] max-h-[640px] ${currentTheme.surfaceMutedClass} rounded-xl border ${currentTheme.borderClass} flex items-center justify-center p-4 overflow-auto`}>
             {isRendering && (
-              <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px] flex items-center justify-center z-10">
-                <div className="flex items-center gap-2 text-xs text-emerald-400 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+              <div className="absolute inset-0 bg-black/25 backdrop-blur-[2px] flex items-center justify-center z-10">
+                <div className={`flex items-center gap-2 text-xs ${currentTheme.accentTextClass} ${currentTheme.cardBgClass} px-3 py-1.5 rounded-lg border ${currentTheme.borderClass}`}>
                   <RefreshCw className="w-4 h-4 animate-spin" />
                   <span>جاري رسم الصفحة...</span>
                 </div>
               </div>
             )}
-            <canvas ref={canvasRef} className="max-w-full shadow-2xl rounded transition-transform" />
+            <canvas ref={canvasRef} dir="ltr" style={{ direction: 'ltr' }} className="max-w-full shadow-2xl rounded bg-white transition-transform" />
           </div>
         </div>
       )}
@@ -457,36 +468,36 @@ export const ScannerPdfViewer: React.FC<Props> = ({
       {/* Watermark Modal */}
       {showWatermarkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-950 p-6 space-y-4 text-white">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className={`w-full max-w-md rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} p-6 space-y-4`}>
+            <div className={`flex items-center justify-between border-b ${currentTheme.borderClass} pb-3`}>
               <div className="flex items-center gap-2">
-                <Stamp className="w-5 h-5 text-amber-400" />
+                <Stamp className="w-5 h-5 text-amber-500" />
                 <h3 className="font-bold text-base">إضافة علامة مائية على ملف الـ PDF</h3>
               </div>
-              <button onClick={() => setShowWatermarkModal(false)} className="text-slate-400 hover:text-white">✕</button>
+              <button onClick={() => setShowWatermarkModal(false)} className={`${currentTheme.textMutedClass} hover:opacity-80`}>✕</button>
             </div>
 
             <div>
-              <label className="text-xs text-slate-400 block mb-1.5">نص العلامة المائية:</label>
+              <label className={`text-xs ${currentTheme.textMutedClass} block mb-1.5`}>نص العلامة المائية:</label>
               <input
                 type="text"
                 value={watermarkInput}
                 onChange={(e) => setWatermarkInput(e.target.value)}
                 placeholder="مثال: نسخة سرية / معتمد / DRAFT"
-                className="w-full p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500"
+                className={`w-full p-2.5 rounded-lg ${currentTheme.inputBgClass} border ${currentTheme.borderClass} text-sm ${currentTheme.textPrimaryClass} focus:outline-none`}
               />
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowWatermarkModal(false)}
-                className="px-4 py-2 text-xs rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700"
+                className={`px-4 py-2 text-xs rounded-lg ${neutralBtnClass}`}
               >
                 إلغاء
               </button>
               <button
                 onClick={handleApplyWatermark}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5"
+                className={`px-4 py-2 text-xs font-bold rounded-lg ${currentTheme.accentClass} flex items-center gap-1.5`}
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>تطبيق وتنزيل PDF</span>

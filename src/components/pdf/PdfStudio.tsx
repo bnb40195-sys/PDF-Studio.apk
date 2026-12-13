@@ -101,7 +101,7 @@ const formatRelativeDate = (timestamp: number): string => {
 const getFormatBadgeStyle = (format: DocFormat) => {
   switch (format) {
     case 'PDF':
-      return { bg: 'bg-red-500/15 border-red-500/30 text-red-500', short: 'PDF' };
+      return { bg: 'bg-sky-500/15 border-sky-500/30 text-sky-500', short: 'PDF' };
     case 'Word':
       return { bg: 'bg-blue-500/15 border-blue-500/30 text-blue-500', short: 'DOC' };
     case 'Excel':
@@ -568,9 +568,9 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
         <button
           type="button"
           onClick={() => setActiveSubTab('creator')}
-          className={`min-w-[136px] sm:min-w-[150px] p-4 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} hover:border-indigo-500/50 flex flex-col items-center justify-center gap-2.5 transition-all active:scale-95 shrink-0`}
+          className={`min-w-[136px] sm:min-w-[150px] p-4 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} hover:border-blue-500/50 flex flex-col items-center justify-center gap-2.5 transition-all active:scale-95 shrink-0`}
         >
-          <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-900/30">
+          <div className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-900/30">
             <FilePlus className="w-5 h-5" />
           </div>
           <span className={`text-xs font-bold ${currentTheme.textPrimaryClass}`}>تصميم PDF</span>
@@ -592,7 +592,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
       <div className={`rounded-3xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} overflow-hidden`}>
         <div className={`px-4 py-3 flex items-center justify-between border-b ${currentTheme.borderClass}`}>
           <span className={`flex items-center gap-2 text-xs font-bold ${currentTheme.textPrimaryClass}`}>
-            <LayoutGrid className="w-4 h-4 text-red-500" />
+            <LayoutGrid className="w-4 h-4 text-sky-500" />
             <span>تصنيفات المستندات والصيغ</span>
           </span>
 
@@ -602,7 +602,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
               setUploadAccept(getAcceptForFilter('ALL'));
               setTimeout(() => uploadInputRef.current?.click(), 20);
             }}
-            className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1 shadow-sm transition-colors active:scale-95"
+            className={`px-3 py-1.5 rounded-xl ${currentTheme.accentClass} text-xs font-bold flex items-center gap-1 shadow-sm transition-colors active:scale-95`}
           >
             <Plus className="w-3.5 h-3.5" />
             <span>فتح ملف</span>
@@ -615,7 +615,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
             <button
               type="button"
               onClick={() => handleCategorySelect('ALL')}
-              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'ALL' ? 'ring-2 ring-sky-500/60 bg-sky-500/10' : 'hover:bg-white/5'}`}
+              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'ALL' ? 'ring-2 ring-sky-500/60 bg-sky-500/10' : isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
             >
               <div className="w-14 h-14 rounded-2xl bg-sky-500/15 flex items-center justify-center">
                 <Folder className="w-8 h-8 text-sky-400 fill-sky-400/80" />
@@ -626,10 +626,10 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
             <button
               type="button"
               onClick={() => handleCategorySelect('PDF')}
-              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'PDF' ? 'ring-2 ring-red-500/60 bg-red-500/10' : 'hover:bg-white/5'}`}
+              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'PDF' ? 'ring-2 ring-sky-500/60 bg-sky-500/10' : isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
             >
-              <div className="w-14 h-14 rounded-2xl bg-red-500/15 flex items-center justify-center">
-                <span className="px-2 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-black tracking-tight">PDF</span>
+              <div className="w-14 h-14 rounded-2xl bg-sky-500/15 flex items-center justify-center">
+                <span className="px-2 py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-black tracking-tight">PDF</span>
               </div>
               <span className={`text-xs font-semibold ${currentTheme.textPrimaryClass}`}>ملفات PDF</span>
             </button>
@@ -637,7 +637,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
             <button
               type="button"
               onClick={() => handleCategorySelect('Word')}
-              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'Word' ? 'ring-2 ring-blue-500/60 bg-blue-500/10' : 'hover:bg-white/5'}`}
+              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'Word' ? 'ring-2 ring-blue-500/60 bg-blue-500/10' : isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
             >
               <div className="w-14 h-14 rounded-2xl bg-blue-500/15 flex items-center justify-center">
                 <span className="w-9 h-10 rounded-lg bg-blue-600 text-white text-sm font-black flex items-center justify-center">W</span>
@@ -648,7 +648,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
             <button
               type="button"
               onClick={() => handleCategorySelect('Excel')}
-              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'Excel' ? 'ring-2 ring-emerald-500/60 bg-emerald-500/10' : 'hover:bg-white/5'}`}
+              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'Excel' ? 'ring-2 ring-emerald-500/60 bg-emerald-500/10' : isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
             >
               <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 flex items-center justify-center">
                 <span className="w-9 h-10 rounded-lg bg-emerald-600 text-white text-sm font-black flex items-center justify-center">X</span>
@@ -659,7 +659,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
             <button
               type="button"
               onClick={() => handleCategorySelect('PPT')}
-              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'PPT' ? 'ring-2 ring-orange-500/60 bg-orange-500/10' : 'hover:bg-white/5'}`}
+              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'PPT' ? 'ring-2 ring-orange-500/60 bg-orange-500/10' : isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
             >
               <div className="w-14 h-14 rounded-2xl bg-orange-500/15 flex items-center justify-center">
                 <span className="w-9 h-10 rounded-lg bg-orange-500 text-white text-sm font-black flex items-center justify-center">P</span>
@@ -670,7 +670,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
             <button
               type="button"
               onClick={() => handleCategorySelect('TXT')}
-              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'TXT' ? 'ring-2 ring-slate-400/60 bg-slate-500/15' : 'hover:bg-white/5'}`}
+              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'TXT' ? 'ring-2 ring-slate-400/60 bg-slate-500/15' : isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
             >
               <div className="w-14 h-14 rounded-2xl bg-slate-500/15 flex items-center justify-center">
                 <span className="w-9 h-10 rounded-lg bg-slate-600 text-white text-sm font-black flex items-center justify-center">T</span>
@@ -684,10 +684,10 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                 setShowSearchInput((prev) => !prev);
                 setTimeout(() => searchInputRef.current?.focus(), 60);
               }}
-              className="flex flex-col items-center gap-2 p-2.5 rounded-2xl hover:bg-white/5 transition-all"
+              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'} transition-all`}
             >
-              <div className="w-14 h-14 rounded-2xl bg-red-500/15 flex items-center justify-center">
-                <div className="w-9 h-10 rounded-lg bg-red-500 text-white flex items-center justify-center">
+              <div className="w-14 h-14 rounded-2xl bg-teal-500/15 flex items-center justify-center">
+                <div className="w-9 h-10 rounded-lg bg-teal-600 text-white flex items-center justify-center">
                   <Search className="w-5 h-5" />
                 </div>
               </div>
@@ -697,7 +697,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
             <button
               type="button"
               onClick={() => handleCategorySelect('FAVORITES')}
-              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'FAVORITES' ? 'ring-2 ring-amber-400/60 bg-amber-500/10' : 'hover:bg-white/5'}`}
+              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all ${hubFilter === 'FAVORITES' ? 'ring-2 ring-amber-400/60 bg-amber-500/10' : isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
             >
               <div className="w-14 h-14 rounded-2xl bg-amber-500/15 flex items-center justify-center">
                 <div className="w-9 h-10 rounded-lg bg-amber-400 text-white flex items-center justify-center">
@@ -710,10 +710,10 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
             <button
               type="button"
               onClick={() => setShowExtraFormatCards((prev) => !prev)}
-              className="flex flex-col items-center gap-2 p-2.5 rounded-2xl hover:bg-white/5 transition-all"
+              className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'} transition-all`}
             >
-              <div className="w-14 h-14 rounded-2xl bg-indigo-500/15 flex items-center justify-center">
-                <div className="w-9 h-10 rounded-lg bg-indigo-500 text-white flex items-center justify-center">
+              <div className="w-14 h-14 rounded-2xl bg-cyan-500/15 flex items-center justify-center">
+                <div className="w-9 h-10 rounded-lg bg-cyan-600 text-white flex items-center justify-center">
                   <List className="w-5 h-5" />
                 </div>
               </div>
@@ -729,15 +729,13 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ابحث باسم الملف..."
-                className={`w-full px-3.5 py-2 text-xs rounded-xl border ${currentTheme.borderClass} ${
-                  isLight ? 'bg-white text-slate-900' : 'bg-black/25 text-white'
-                } focus:outline-none focus:border-red-500`}
+                className={`w-full px-3.5 py-2 text-xs rounded-xl border ${currentTheme.inputBgClass} focus:outline-none`}
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className={`absolute left-3 top-1/2 -translate-y-1/2 ${currentTheme.textMutedClass}`}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -751,7 +749,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
               <button
                 type="button"
                 onClick={() => handleCategorySelect('PDF')}
-                className="py-3 rounded-xl bg-red-600 text-white font-black text-xs flex flex-col items-center gap-1 shadow-md hover:bg-red-500 transition-colors"
+                className="py-3 rounded-xl bg-sky-600 text-white font-black text-xs flex flex-col items-center gap-1 shadow-md hover:bg-sky-500 transition-colors"
               >
                 <FileText className="w-5 h-5" />
                 <span>PDF</span>
@@ -793,7 +791,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
             return (
               <div
                 key={doc.id}
-                className="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-white/5 transition-colors relative"
+                className={`px-4 py-3.5 flex items-center justify-between gap-3 ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/5'} transition-colors relative`}
               >
                 <button
                   type="button"
@@ -820,7 +818,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                   <button
                     type="button"
                     onClick={() => handleToggleFavorite(doc.id)}
-                    className="p-2 rounded-full hover:bg-white/10 transition-colors"
+                    className={`p-2 rounded-full ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'} transition-colors`}
                     title="المفضلة"
                   >
                     <Star
@@ -835,7 +833,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                     onClick={() =>
                       setOpenRowMenuId((prev) => (prev === doc.id ? null : doc.id))
                     }
-                    className={`p-2 rounded-full hover:bg-white/10 ${currentTheme.textMutedClass}`}
+                    className={`p-2 rounded-full ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'} ${currentTheme.textMutedClass}`}
                     title="خيارات الملف"
                   >
                     <MoreVertical className="w-5 h-5" />
@@ -848,7 +846,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                       <button
                         type="button"
                         onClick={() => handleOpenDocument(doc)}
-                        className="w-full px-3 py-2 text-xs font-semibold rounded-xl hover:bg-white/10 flex items-center gap-2"
+                        className={`w-full px-3 py-2 text-xs font-semibold rounded-xl ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'} flex items-center gap-2`}
                       >
                         <Eye className="w-3.5 h-3.5 text-sky-400" />
                         <span>فتح</span>
@@ -858,7 +856,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                         <button
                           type="button"
                           onClick={() => handleOpenSplitModal(doc)}
-                          className="w-full px-3 py-2 text-xs font-semibold rounded-xl hover:bg-white/10 flex items-center gap-2"
+                          className={`w-full px-3 py-2 text-xs font-semibold rounded-xl ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'} flex items-center gap-2`}
                         >
                           <Scissors className="w-3.5 h-3.5 text-orange-400" />
                           <span>تقسيم PDF</span>
@@ -869,7 +867,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                         href={doc.url}
                         download={doc.name}
                         onClick={() => setOpenRowMenuId(null)}
-                        className="w-full px-3 py-2 text-xs font-semibold rounded-xl hover:bg-white/10 flex items-center gap-2"
+                        className={`w-full px-3 py-2 text-xs font-semibold rounded-xl ${isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'} flex items-center gap-2`}
                       >
                         <Download className="w-3.5 h-3.5 text-emerald-400" />
                         <span>تنزيل</span>
@@ -878,7 +876,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                       <button
                         type="button"
                         onClick={() => handleDeleteDoc(doc)}
-                        className="w-full px-3 py-2 text-xs font-semibold rounded-xl hover:bg-red-500/15 text-red-400 flex items-center gap-2"
+                        className="w-full px-3 py-2 text-xs font-semibold rounded-xl hover:bg-amber-500/15 text-amber-400 flex items-center gap-2"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>حذف</span>
@@ -966,7 +964,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                         onClick={() =>
                           setMergeItems((prev) => prev.filter((m) => m.id !== item.id))
                         }
-                        className="p-1 rounded text-red-400 hover:bg-red-500/15"
+                        className="p-1 rounded text-amber-400 hover:bg-amber-500/15"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1072,7 +1070,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                       max={splitTarget.pageCount}
                       value={splitStartPage}
                       onChange={(e) => setSplitStartPage(Number(e.target.value) || 1)}
-                      className={`w-full px-3 py-2 rounded-xl border ${currentTheme.borderClass} bg-transparent text-xs text-center font-mono`}
+                      className={`w-full px-3 py-2 rounded-xl border ${currentTheme.inputBgClass} text-xs text-center font-mono`}
                     />
                   </div>
                   <div>
@@ -1083,7 +1081,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
                       max={splitTarget.pageCount}
                       value={splitEndPage}
                       onChange={(e) => setSplitEndPage(Number(e.target.value) || 1)}
-                      className={`w-full px-3 py-2 rounded-xl border ${currentTheme.borderClass} bg-transparent text-xs text-center font-mono`}
+                      className={`w-full px-3 py-2 rounded-xl border ${currentTheme.inputBgClass} text-xs text-center font-mono`}
                     />
                   </div>
                 </div>

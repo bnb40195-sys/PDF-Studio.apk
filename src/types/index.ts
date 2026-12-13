@@ -58,13 +58,12 @@ export type BackgroundThemeId =
   | 'paper-white'
   | 'royal-emerald'
   | 'midnight-blue'
-  | 'deep-purple'
-  | 'crimson-night'
+  | 'ocean-teal'
+  | 'olive-slate'
   | 'warm-desert'
   | 'tech-grid'
   | 'soft-sky'
-  | 'mint-breeze'
-  | 'rose-blossom';
+  | 'mint-breeze';
 
 export interface BackgroundTheme {
   id: BackgroundThemeId;
@@ -77,10 +76,16 @@ export interface BackgroundTheme {
   mode: 'dark' | 'light';
   bgClass: string;
   cardBgClass: string;
+  surfaceMutedClass: string;
+  inputBgClass: string;
   borderClass: string;
   textPrimaryClass: string;
   textMutedClass: string;
   accentClass: string;
+  accentTextClass: string;
+  accentSoftBgClass: string;
+  accentBarClass: string;
+  accentBorderClass: string;
   patternClass: string;
   previewColor: string;
 }

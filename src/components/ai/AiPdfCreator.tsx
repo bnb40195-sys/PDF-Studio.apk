@@ -253,7 +253,7 @@ export const AiPdfCreator: React.FC = () => {
           <div className="flex items-center gap-2">
             <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${currentTheme.textPrimaryClass} flex items-center gap-2.5`}>
               <span>{t.aiCreator.title}</span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-mono bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-sky-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+              <span className={`text-xs px-2.5 py-0.5 rounded-full font-mono ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} flex items-center gap-1`}>
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>محرك الذكاء الاصطناعي</span>
               </span>
@@ -267,13 +267,13 @@ export const AiPdfCreator: React.FC = () => {
         {/* Connectivity Status Chip */}
         <div className="flex items-center gap-2 self-start sm:self-auto">
           {isAiAvailable === true && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
+            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} text-xs font-medium`}>
               <Wifi className="w-3.5 h-3.5 animate-pulse" />
               <span>الذكاء الاصطناعي متصل ومتاح</span>
             </div>
           )}
           {isAiAvailable === false && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-medium">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-500 text-xs font-medium">
               <WifiOff className="w-3.5 h-3.5" />
               <span>جاري التحقق من الاتصال</span>
             </div>
@@ -283,12 +283,12 @@ export const AiPdfCreator: React.FC = () => {
 
       {/* Mode Switcher Tabs & Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 p-1 rounded-xl bg-slate-900/80 border border-slate-800 w-fit">
+        <div className={`flex items-center gap-2 p-1 rounded-xl ${currentTheme.cardBgClass} border ${currentTheme.borderClass} w-fit`}>
           <button
             onClick={() => setMode('prompt')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
               mode === 'prompt'
-                ? 'bg-emerald-600 text-white shadow-sm'
+                ? `${currentTheme.accentClass} shadow-sm`
                 : `${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`
             }`}
           >
@@ -300,7 +300,7 @@ export const AiPdfCreator: React.FC = () => {
             onClick={() => setMode('scan')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
               mode === 'scan'
-                ? 'bg-emerald-600 text-white shadow-sm'
+                ? `${currentTheme.accentClass} shadow-sm`
                 : `${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`
             }`}
           >
@@ -315,7 +315,7 @@ export const AiPdfCreator: React.FC = () => {
             setMode('scan');
             fileInputRef.current?.click();
           }}
-          className="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex items-center gap-2 transition-all active:scale-95"
+          className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-xl ${currentTheme.accentClass} shadow-sm flex items-center gap-2 transition-all active:scale-95`}
         >
           <Upload className="w-4 h-4" />
           <span>رفع ملف إلى هاتف</span>
@@ -331,7 +331,7 @@ export const AiPdfCreator: React.FC = () => {
               {/* Presets Strip */}
               <div className="space-y-2">
                 <label className={`text-xs font-bold uppercase tracking-wider ${currentTheme.textMutedClass} flex items-center gap-1.5`}>
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                  <Sparkles className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
                   <span>{t.aiCreator.promptPresetsTitle}</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -340,9 +340,9 @@ export const AiPdfCreator: React.FC = () => {
                       key={idx}
                       type="button"
                       onClick={() => handleSelectPreset(p)}
-                      className="text-left p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-emerald-500/10 hover:border-emerald-500/40 text-xs font-medium transition-all group"
+                      className={`text-left p-2.5 rounded-xl border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} hover:${currentTheme.accentBorderClass} text-xs font-medium transition-all group`}
                     >
-                      <div className="font-semibold text-slate-200 group-hover:text-emerald-300 flex items-center justify-between">
+                      <div className={`font-semibold ${currentTheme.textPrimaryClass} flex items-center justify-between`}>
                         <span>{p.title}</span>
                         <ChevronRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />
                       </div>
@@ -361,18 +361,18 @@ export const AiPdfCreator: React.FC = () => {
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   placeholder={t.aiCreator.promptPlaceholder}
-                  className="w-full p-3.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 leading-relaxed placeholder:text-slate-500"
+                  className={`w-full p-3.5 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm focus:outline-none leading-relaxed`}
                 />
               </div>
 
               {/* Template Style & Settings */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs text-slate-400">{t.aiCreator.template}</label>
+                  <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.aiCreator.template}</label>
                   <select
                     value={selectedTemplate}
                     onChange={(e) => setSelectedTemplate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                    className={`w-full px-3 py-2 rounded-lg border text-xs focus:outline-none ${currentTheme.inputBgClass}`}
                   >
                     <option value="auto">{t.aiCreator.selectTemplateAuto}</option>
                     <option value="invoice">فاتورة تجارية ضريبية</option>
@@ -386,8 +386,8 @@ export const AiPdfCreator: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs text-slate-400">لغة صياغة الملف</label>
-                  <div className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-emerald-400 font-mono">
+                  <label className={`text-xs ${currentTheme.textMutedClass}`}>لغة صياغة الملف</label>
+                  <div className={`px-3 py-2 rounded-lg border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} text-xs ${currentTheme.accentTextClass} font-mono`}>
                     {settings.language === 'ar' && 'العربية (Arabic)'}
                     {settings.language === 'en' && 'English'}
                     {settings.language === 'fr' && 'Français'}
@@ -398,13 +398,13 @@ export const AiPdfCreator: React.FC = () => {
 
               {/* Custom Instructions */}
               <div className="space-y-1">
-                <label className="text-xs text-slate-400">{t.aiCreator.additionalInstructions}</label>
+                <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.aiCreator.additionalInstructions}</label>
                 <input
                   type="text"
                   value={customInstructions}
                   onChange={(e) => setCustomInstructions(e.target.value)}
                   placeholder={t.aiCreator.customInstructionsPlaceholder}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className={`w-full px-3 py-2 rounded-lg border text-xs focus:outline-none ${currentTheme.inputBgClass}`}
                 />
               </div>
 
@@ -413,7 +413,7 @@ export const AiPdfCreator: React.FC = () => {
                 type="button"
                 onClick={handleGenerateFromPrompt}
                 disabled={isLoading}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                className={`w-full py-3 px-4 rounded-xl ${currentTheme.accentClass} font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all disabled:opacity-50`}
               >
                 {isLoading ? (
                   <>
@@ -448,8 +448,8 @@ export const AiPdfCreator: React.FC = () => {
                         }}
                         className={`relative rounded-lg overflow-hidden border-2 aspect-[3/4] transition-all ${
                           selectedScanId === scan.id
-                            ? 'border-emerald-500 ring-2 ring-emerald-500/40 scale-105 z-10'
-                            : 'border-slate-800 opacity-80 hover:opacity-100'
+                            ? `${currentTheme.accentBorderClass} ring-2 scale-105 z-10`
+                            : `${currentTheme.borderClass} opacity-80 hover:opacity-100`
                         }`}
                       >
                         <img
@@ -464,7 +464,7 @@ export const AiPdfCreator: React.FC = () => {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-4 px-3 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 text-xs text-slate-400">
+                  <div className={`text-center py-4 px-3 rounded-xl border border-dashed ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} text-xs ${currentTheme.textMutedClass}`}>
                     لا توجد صفحات ممسوحة حالياً. يمكنك مسح ورقة بالكاميرا أو رفع ملف مباشرة.
                   </div>
                 )}
@@ -472,21 +472,21 @@ export const AiPdfCreator: React.FC = () => {
 
               {/* Upload image alternative */}
               <div className="space-y-2">
-                <label className="text-xs text-slate-400">{t.aiCreator.orUploadNew}</label>
-                <label className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-700 hover:border-emerald-500/50 rounded-xl bg-slate-900/60 cursor-pointer transition-colors text-xs text-slate-300">
-                  <Upload className="w-5 h-5 text-emerald-400 mb-1" />
+                <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.aiCreator.orUploadNew}</label>
+                <label className={`flex flex-col items-center justify-center p-4 border border-dashed ${currentTheme.borderClass} hover:${currentTheme.accentBorderClass} rounded-xl ${currentTheme.surfaceMutedClass} cursor-pointer transition-colors text-xs ${currentTheme.textPrimaryClass}`}>
+                  <Upload className={`w-5 h-5 ${currentTheme.accentTextClass} mb-1`} />
                   <span>اختيار صورة</span>
                   <input
                     type="file"
                     ref={fileInputRef}
                     accept="image/*"
                     onChange={handleImageUpload}
-                    className="hidden"
+                    className="sr-only"
                   />
                 </label>
 
                 {uploadedImageBase64 && (
-                  <div className="flex items-center gap-3 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400">
+                  <div className={`flex items-center gap-3 p-2.5 rounded-lg ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} text-xs`}>
                     <CheckCircle className="w-4 h-4 shrink-0" />
                     <span className="truncate">تم تحميل صورة الملف بنجاح وجاهزة للمعالجة</span>
                   </div>
@@ -495,13 +495,13 @@ export const AiPdfCreator: React.FC = () => {
 
               {/* Special instructions */}
               <div className="space-y-1">
-                <label className="text-xs text-slate-400">{t.aiCreator.additionalInstructions}</label>
+                <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.aiCreator.additionalInstructions}</label>
                 <input
                   type="text"
                   value={customInstructions}
                   onChange={(e) => setCustomInstructions(e.target.value)}
                   placeholder="مثال: استخرج بنود الأسعار، وصحح التواريخ والأسماء..."
-                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className={`w-full px-3 py-2 rounded-lg border text-xs focus:outline-none ${currentTheme.inputBgClass}`}
                 />
               </div>
 
@@ -509,7 +509,7 @@ export const AiPdfCreator: React.FC = () => {
                 type="button"
                 onClick={handleConvertScanToDoc}
                 disabled={isLoading}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-bold text-sm shadow-md shadow-teal-600/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                className={`w-full py-3 px-4 rounded-xl ${currentTheme.accentClass} font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all disabled:opacity-50`}
               >
                 {isLoading ? (
                   <>
@@ -527,24 +527,24 @@ export const AiPdfCreator: React.FC = () => {
           )}
 
           {/* Privacy & Offline Notice */}
-          <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400 flex items-start gap-2.5 leading-relaxed">
-            <AlertCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+          <div className={`p-3.5 rounded-xl ${currentTheme.surfaceMutedClass} border ${currentTheme.borderClass} text-[11px] ${currentTheme.textMutedClass} flex items-start gap-2.5 leading-relaxed`}>
+            <AlertCircle className={`w-4 h-4 ${currentTheme.accentTextClass} shrink-0 mt-0.5`} />
             <span>{t.aiCreator.aiNotice}</span>
           </div>
         </div>
 
         {/* Right Column: AI Document Output & Studio Preview */}
         <div className={`lg:col-span-6 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} p-5 space-y-4`}>
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800/40">
+          <div className={`flex items-center justify-between pb-3 border-b ${currentTheme.borderClass}`}>
             <div className="flex items-center gap-2">
-              <FileCheck className="w-5 h-5 text-emerald-400" />
+              <FileCheck className={`w-5 h-5 ${currentTheme.accentTextClass}`} />
               <h2 className={`text-sm font-bold uppercase tracking-wider ${currentTheme.textPrimaryClass}`}>
                 {t.aiCreator.resultTitle}
               </h2>
             </div>
 
             {generatedDoc && (
-              <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-semibold ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass}`}>
                 جاهز للطباعة والاعتماد
               </span>
             )}
@@ -554,26 +554,26 @@ export const AiPdfCreator: React.FC = () => {
             <div className="space-y-4">
               {/* Summary Banner */}
               {summary && (
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300">
+                <div className={`p-3 rounded-xl ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} text-xs`}>
                   <span className="font-bold ml-1">{t.aiCreator.summary}:</span>
                   <span>{summary}</span>
                 </div>
               )}
 
               {/* Document Preview Card */}
-              <div className="p-5 rounded-xl bg-slate-950 border border-slate-800 space-y-4 text-slate-200">
+              <div className={`p-5 rounded-xl ${currentTheme.bgClass} border ${currentTheme.borderClass} space-y-4 ${currentTheme.textPrimaryClass}`}>
                 {/* Meta Header */}
-                <div className="border-b border-slate-800 pb-3 flex items-start justify-between gap-4">
+                <div className={`border-b ${currentTheme.borderClass} pb-3 flex items-start justify-between gap-4`}>
                   <div>
-                    <h3 className="text-lg font-bold text-white tracking-tight">
+                    <h3 className={`text-lg font-bold ${currentTheme.textPrimaryClass} tracking-tight`}>
                       {generatedDoc.title}
                     </h3>
                     {generatedDoc.subtitle && (
-                      <p className="text-xs text-emerald-400 font-medium mt-0.5">
+                      <p className={`text-xs ${currentTheme.accentTextClass} font-medium mt-0.5`}>
                         {generatedDoc.subtitle}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 mt-2">
+                    <div className={`flex flex-wrap items-center gap-3 text-[11px] ${currentTheme.textMutedClass} mt-2`}>
                       {generatedDoc.author && <span>الجهة: {generatedDoc.author}</span>}
                       {generatedDoc.date && <span>التاريخ: {generatedDoc.date}</span>}
                     </div>
@@ -581,7 +581,7 @@ export const AiPdfCreator: React.FC = () => {
 
                   {/* Stamp Badge */}
                   {generatedDoc.stamp && generatedDoc.stamp !== 'NONE' && (
-                    <div className="px-3 py-1.5 rounded-lg border-2 border-emerald-500 text-emerald-400 text-xs font-mono font-extrabold uppercase tracking-wider rotate-3">
+                    <div className={`px-3 py-1.5 rounded-lg border-2 ${currentTheme.accentBorderClass} ${currentTheme.accentTextClass} text-xs font-mono font-extrabold uppercase tracking-wider rotate-3`}>
                       {generatedDoc.stamp}
                     </div>
                   )}
@@ -590,10 +590,10 @@ export const AiPdfCreator: React.FC = () => {
                 {/* Line Items if Invoice */}
                 {generatedDoc.items && generatedDoc.items.length > 0 && (
                   <div className="space-y-2">
-                    <span className="text-xs font-bold text-slate-300 block">البنود والتكاليف:</span>
-                    <div className="rounded-lg border border-slate-800 overflow-hidden text-xs">
+                    <span className={`text-xs font-bold ${currentTheme.textPrimaryClass} block`}>البنود والتكاليف:</span>
+                    <div className={`rounded-lg border ${currentTheme.borderClass} overflow-hidden text-xs`}>
                       <table className="w-full text-right">
-                        <thead className="bg-slate-900 text-slate-400 text-[11px]">
+                        <thead className={`${currentTheme.surfaceMutedClass} ${currentTheme.textMutedClass} text-[11px]`}>
                           <tr>
                             <th className="p-2">الوصف</th>
                             <th className="p-2 w-16 text-center">الكمية</th>
@@ -601,13 +601,13 @@ export const AiPdfCreator: React.FC = () => {
                             <th className="p-2 w-24 text-center">الإجمالي</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-800">
+                        <tbody className={`divide-y ${currentTheme.borderClass}`}>
                           {generatedDoc.items.map((it, idx) => (
-                            <tr key={idx} className="hover:bg-slate-900/50">
+                            <tr key={idx}>
                               <td className="p-2">{it.description}</td>
                               <td className="p-2 text-center font-mono">{it.quantity}</td>
                               <td className="p-2 text-center font-mono">{it.unitPrice}</td>
-                              <td className="p-2 text-center font-mono font-bold text-emerald-400">
+                              <td className={`p-2 text-center font-mono font-bold ${currentTheme.accentTextClass}`}>
                                 {(it.quantity * it.unitPrice).toFixed(2)}
                               </td>
                             </tr>
@@ -620,20 +620,20 @@ export const AiPdfCreator: React.FC = () => {
 
                 {/* Content body preview */}
                 <div className="space-y-1">
-                  <span className="text-xs font-bold text-slate-300 block">نص الملف:</span>
-                  <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800/80 text-xs leading-relaxed text-slate-300 whitespace-pre-line max-h-56 overflow-y-auto font-sans">
+                  <span className={`text-xs font-bold ${currentTheme.textPrimaryClass} block`}>نص الملف:</span>
+                  <div className={`p-3.5 rounded-lg ${currentTheme.surfaceMutedClass} border ${currentTheme.borderClass} text-xs leading-relaxed ${currentTheme.textPrimaryClass} whitespace-pre-line max-h-56 overflow-y-auto font-sans`}>
                     {generatedDoc.content}
                   </div>
                 </div>
 
                 {/* Signer Info */}
                 {(generatedDoc.signerName || generatedDoc.signerTitle) && (
-                  <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
+                  <div className={`pt-2 border-t ${currentTheme.borderClass} flex items-center justify-between text-xs ${currentTheme.textMutedClass}`}>
                     <div>
-                      <span className="block font-bold text-slate-200">{generatedDoc.signerName}</span>
-                      <span className="text-[11px] text-slate-400">{generatedDoc.signerTitle}</span>
+                      <span className={`block font-bold ${currentTheme.textPrimaryClass}`}>{generatedDoc.signerName}</span>
+                      <span className={`text-[11px] ${currentTheme.textMutedClass}`}>{generatedDoc.signerTitle}</span>
                     </div>
-                    <div className="text-[11px] font-mono text-emerald-400 border border-emerald-500/20 px-2 py-1 rounded">
+                    <div className={`text-[11px] font-mono ${currentTheme.accentTextClass} border ${currentTheme.accentBorderClass} px-2 py-1 rounded`}>
                       معتمد إلكترونياً
                     </div>
                   </div>
@@ -645,9 +645,9 @@ export const AiPdfCreator: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSendToStudio}
-                  className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all border border-slate-700 shadow-sm"
+                  className={`py-3 px-4 rounded-xl ${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass} font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all border ${currentTheme.borderClass} shadow-sm`}
                 >
-                  <Edit3 className="w-4 h-4 text-emerald-400" />
+                  <Edit3 className={`w-4 h-4 ${currentTheme.accentTextClass}`} />
                   <span>{t.aiCreator.editInStudio}</span>
                 </button>
 
@@ -655,7 +655,7 @@ export const AiPdfCreator: React.FC = () => {
                   type="button"
                   onClick={handleDownloadDirect}
                   disabled={isDownloading}
-                  className="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-emerald-600/20"
+                  className={`py-3 px-4 rounded-xl ${currentTheme.accentClass} font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md`}
                 >
                   {isDownloading ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -668,8 +668,8 @@ export const AiPdfCreator: React.FC = () => {
             </div>
           ) : (
             /* Empty State */
-            <div className="h-96 flex flex-col items-center justify-center text-center p-6 border-2 border-dashed border-slate-800 rounded-xl space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <div className={`h-96 flex flex-col items-center justify-center text-center p-6 border-2 border-dashed ${currentTheme.borderClass} rounded-xl space-y-3`}>
+              <div className={`w-14 h-14 rounded-2xl ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} flex items-center justify-center`}>
                 <Wand2 className="w-7 h-7" />
               </div>
               <h3 className={`text-sm font-bold ${currentTheme.textPrimaryClass}`}>

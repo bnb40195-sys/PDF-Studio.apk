@@ -36,7 +36,7 @@ const MainLayout: React.FC = () => {
       : 'viewer';
 
   return (
-    <div className={`min-h-screen flex flex-col ${currentTheme.bgClass} ${currentTheme.patternClass} transition-colors duration-300 font-sans`}>
+    <div className={`min-h-screen flex flex-col ${currentTheme.bgClass} ${currentTheme.textPrimaryClass} ${currentTheme.patternClass} transition-colors duration-300 font-sans`}>
       {/* Top Bar */}
       <Header onTriggerScan={() => setTriggerCameraCounter(c => c + 1)} />
 

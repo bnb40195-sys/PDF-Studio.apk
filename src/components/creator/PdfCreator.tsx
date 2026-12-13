@@ -133,7 +133,7 @@ export const PdfCreator: React.FC = () => {
 وتفضلوا بقبول فائق الاحترام والتقدير.`,
         items: [],
         stamp: 'OFFICIAL',
-        primaryColor: '#4f46e5',
+        primaryColor: '#0284c7',
       };
     } else if (templateId === 'certificate') {
       newDoc = {
@@ -324,7 +324,7 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex items-center gap-2 transition-all active:scale-95"
+            className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-xl ${currentTheme.accentClass} shadow-sm flex items-center gap-2 transition-all active:scale-95`}
           >
             <Upload className="w-4 h-4" />
             <span>رفع ملف إلى هاتف</span>
@@ -332,18 +332,18 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
 
           <button
             onClick={() => setGlobalActiveTab('ai-creator')}
-            className="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 flex items-center gap-2 transition-all shadow-sm"
+            className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} flex items-center gap-2 transition-all shadow-sm`}
           >
-            <Sparkles className="w-4 h-4 text-emerald-400" />
+            <Sparkles className="w-4 h-4" />
             <span>صياغة بالذكاء الاصطناعي ✨</span>
           </button>
 
           <button
             onClick={handleGeneratePdf}
             disabled={isGenerating}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border ${currentTheme.borderClass} ${currentTheme.cardBgClass} hover:bg-white/10 ${currentTheme.textPrimaryClass} flex items-center gap-2 transition-all shadow-sm`}
+            className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} flex items-center gap-2 transition-all shadow-sm`}
           >
-            <RefreshCw className={`w-4 h-4 text-emerald-400 ${isGenerating ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${currentTheme.accentTextClass} ${isGenerating ? 'animate-spin' : ''}`} />
             <span>تحديث المعاينة</span>
           </button>
         </div>
@@ -373,8 +373,8 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
                   onClick={() => handleSelectTemplate(tmpl.id as DocumentTemplateId)}
                   className={`p-2.5 rounded-xl text-left border transition-all text-xs font-medium flex items-center gap-2 ${
                     selectedTemplate === tmpl.id
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400 font-bold shadow-sm'
-                      : `border-slate-800 bg-slate-900/60 ${currentTheme.textPrimaryClass} hover:bg-white/5`
+                      ? `${currentTheme.accentBorderClass} ${currentTheme.accentSoftBgClass} font-bold shadow-sm`
+                      : `${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass}`
                   }`}
                 >
                   <span className="text-base">{tmpl.icon}</span>
@@ -387,57 +387,57 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
           {/* Primary Meta Fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-xs text-slate-400">{t.creator.docTitle}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.creator.docTitle}</label>
               <input
                 type="text"
                 value={docState.title}
                 onChange={(e) => setDocState({ ...docState, title: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none ${currentTheme.inputBgClass}`}
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-slate-400">{t.creator.docSubtitle}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.creator.docSubtitle}</label>
               <input
                 type="text"
                 value={docState.subtitle}
                 onChange={(e) => setDocState({ ...docState, subtitle: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none ${currentTheme.inputBgClass}`}
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-slate-400">{t.creator.author}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.creator.author}</label>
               <input
                 type="text"
                 value={docState.author}
                 onChange={(e) => setDocState({ ...docState, author: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none ${currentTheme.inputBgClass}`}
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-slate-400">{t.creator.date}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.creator.date}</label>
               <input
                 type="date"
                 value={docState.date}
                 onChange={(e) => setDocState({ ...docState, date: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none ${currentTheme.inputBgClass}`}
               />
             </div>
           </div>
 
           {/* If Invoice, render Line Items editor */}
           {docState.templateId === 'invoice' && (
-            <div className="space-y-3 p-4 rounded-xl border border-slate-800 bg-slate-900/50">
+            <div className={`space-y-3 p-4 rounded-xl border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass}`}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-200">
+                <span className={`text-xs font-bold ${currentTheme.textPrimaryClass}`}>
                   {t.creator.invoiceItems}
                 </span>
                 <button
                   type="button"
                   onClick={handleAddInvoiceItem}
-                  className="px-2.5 py-1 text-xs font-semibold rounded bg-emerald-600/30 text-emerald-400 hover:bg-emerald-600/40 flex items-center gap-1"
+                  className={`px-2.5 py-1 text-xs font-semibold rounded ${currentTheme.accentSoftBgClass} flex items-center gap-1`}
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t.creator.addItem}</span>
@@ -452,7 +452,7 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
                       placeholder={t.creator.itemDescription}
                       value={item.description}
                       onChange={(e) => handleUpdateItem(item.id, { description: e.target.value })}
-                      className="flex-1 px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100"
+                      className={`flex-1 px-2.5 py-1.5 rounded border ${currentTheme.inputBgClass}`}
                     />
                     <input
                       type="number"
@@ -460,7 +460,7 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
                       value={item.quantity}
                       min="1"
                       onChange={(e) => handleUpdateItem(item.id, { quantity: Number(e.target.value) })}
-                      className="w-16 px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100"
+                      className={`w-16 px-2.5 py-1.5 rounded border ${currentTheme.inputBgClass}`}
                     />
                     <input
                       type="number"
@@ -468,15 +468,15 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
                       value={item.unitPrice}
                       min="0"
                       onChange={(e) => handleUpdateItem(item.id, { unitPrice: Number(e.target.value) })}
-                      className="w-20 px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100"
+                      className={`w-20 px-2.5 py-1.5 rounded border ${currentTheme.inputBgClass}`}
                     />
-                    <span className="w-20 text-right font-mono font-bold text-emerald-400">
+                    <span className={`w-20 text-right font-mono font-bold ${currentTheme.accentTextClass}`}>
                       ${((item.quantity || 1) * (item.unitPrice || 0)).toFixed(2)}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleRemoveItem(item.id)}
-                      className="text-rose-400 hover:text-rose-300 p-1"
+                      className="text-amber-500 hover:text-amber-400 p-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -488,29 +488,29 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
 
           {/* Content Body Textarea */}
           <div className="space-y-1">
-            <label className="text-xs text-slate-400">{t.creator.content}</label>
+            <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.creator.content}</label>
             <textarea
               rows={6}
               value={docState.content}
               onChange={(e) => setDocState({ ...docState, content: e.target.value })}
-              className="w-full p-3 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500 leading-relaxed"
+              className={`w-full p-3 rounded-lg border text-xs sm:text-sm focus:outline-none leading-relaxed ${currentTheme.inputBgClass}`}
             />
           </div>
 
           {/* Official Stamps Selector */}
           <div className="space-y-2">
-            <label className="text-xs text-slate-400 flex items-center gap-1.5">
-              <Stamp className="w-3.5 h-3.5 text-emerald-400" />
+            <label className={`text-xs ${currentTheme.textMutedClass} flex items-center gap-1.5`}>
+              <Stamp className={`w-3.5 h-3.5 ${currentTheme.accentTextClass}`} />
               <span>{t.creator.stampsAndBadges}</span>
             </label>
             <div className="flex flex-wrap items-center gap-2">
               {[
                 { val: 'NONE', label: t.creator.stampNone },
-                { val: 'APPROVED', label: t.creator.stampApproved, color: 'text-emerald-400 border-emerald-500/40' },
-                { val: 'PAID', label: t.creator.stampPaid, color: 'text-sky-400 border-sky-500/40' },
-                { val: 'CONFIDENTIAL', label: t.creator.stampConfidential, color: 'text-rose-400 border-rose-500/40' },
-                { val: 'OFFICIAL', label: t.creator.stampOfficial, color: 'text-indigo-400 border-indigo-500/40' },
-                { val: 'DRAFT', label: t.creator.stampDraft, color: 'text-slate-400 border-slate-500/40' },
+                { val: 'APPROVED', label: t.creator.stampApproved },
+                { val: 'PAID', label: t.creator.stampPaid },
+                { val: 'CONFIDENTIAL', label: t.creator.stampConfidential },
+                { val: 'OFFICIAL', label: t.creator.stampOfficial },
+                { val: 'DRAFT', label: t.creator.stampDraft },
               ].map((s) => (
                 <button
                   key={s.val}
@@ -518,8 +518,8 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
                   onClick={() => setDocState({ ...docState, stamp: s.val as any })}
                   className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
                     docState.stamp === s.val
-                      ? 'bg-white/10 ring-2 ring-emerald-500 font-bold'
-                      : 'border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? `${currentTheme.accentSoftBgClass} ${currentTheme.accentBorderClass} ring-1 font-bold`
+                      : `${currentTheme.borderClass} ${currentTheme.textMutedClass}`
                   }`}
                 >
                   {s.label}
@@ -531,26 +531,26 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
           {/* Watermark & Accent Color */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-xs text-slate-400">{t.creator.watermark}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.creator.watermark}</label>
               <input
                 type="text"
                 placeholder={t.creator.watermarkPlaceholder}
                 value={docState.watermarkText || ''}
                 onChange={(e) => setDocState({ ...docState, watermarkText: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none ${currentTheme.inputBgClass}`}
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-slate-400">{t.creator.themeColor}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.creator.themeColor}</label>
               <div className="flex items-center gap-2 pt-1">
-                {['#059669', '#0284c7', '#4f46e5', '#b45309', '#0f172a', '#e11d48'].map((col) => (
+                {['#059669', '#0284c7', '#0891b2', '#b45309', '#0f172a', '#d97706'].map((col) => (
                   <button
                     key={col}
                     type="button"
                     onClick={() => setDocState({ ...docState, primaryColor: col })}
                     className={`w-7 h-7 rounded-full border-2 transition-transform ${
-                      docState.primaryColor === col ? 'scale-125 border-white' : 'border-transparent'
+                      docState.primaryColor === col ? `scale-125 ${currentTheme.accentBorderClass}` : 'border-transparent'
                     }`}
                     style={{ backgroundColor: col }}
                   />
@@ -568,22 +568,22 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-xs text-slate-400">{t.creator.signerName}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.creator.signerName}</label>
               <input
                 type="text"
                 value={docState.signerName || ''}
                 onChange={(e) => setDocState({ ...docState, signerName: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm ${currentTheme.inputBgClass}`}
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-slate-400">{t.creator.signerTitle}</label>
+              <label className={`text-xs ${currentTheme.textMutedClass}`}>{t.creator.signerTitle}</label>
               <input
                 type="text"
                 value={docState.signerTitle || ''}
                 onChange={(e) => setDocState({ ...docState, signerTitle: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100"
+                className={`w-full px-3 py-2 rounded-lg border text-xs sm:text-sm ${currentTheme.inputBgClass}`}
               />
             </div>
           </div>
@@ -591,9 +591,9 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
 
         {/* Live Preview Column */}
         <div className={`lg:col-span-5 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} p-5 space-y-4 sticky top-20`}>
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800/40">
+          <div className={`flex items-center justify-between pb-2 border-b ${currentTheme.borderClass}`}>
             <div className="flex items-center gap-2">
-              <Eye className="w-4 h-4 text-emerald-400" />
+              <Eye className={`w-4 h-4 ${currentTheme.accentTextClass}`} />
               <span className={`text-xs font-bold uppercase tracking-wider ${currentTheme.textPrimaryClass}`}>
                 معاينة الـ PDF المباشرة
               </span>
@@ -601,14 +601,14 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
 
             <button
               onClick={handleGeneratePdf}
-              className="text-xs text-emerald-400 hover:text-emerald-300 font-medium"
+              className={`text-xs ${currentTheme.accentTextClass} font-medium`}
             >
               تحديث
             </button>
           </div>
 
           {/* Embedded PDF Object or Canvas Preview */}
-          <div className="w-full h-[600px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center relative">
+          <div className={`w-full h-[600px] ${currentTheme.bgClass} rounded-xl border ${currentTheme.borderClass} overflow-hidden flex items-center justify-center relative`}>
             {previewPdfUrl ? (
               <iframe
                 src={`${previewPdfUrl}#toolbar=0&navpanes=0`}
@@ -616,7 +616,7 @@ TypeScript, React, Python, Document Engineering, Cloud Architecture.`,
                 title="PDF Live Preview"
               />
             ) : (
-              <div className="flex flex-col items-center gap-2 text-slate-500">
+              <div className={`flex flex-col items-center gap-2 ${currentTheme.textMutedClass}`}>
                 <FileText className="w-10 h-10" />
                 <span className="text-xs">جاري تجهيز المعاينة...</span>
               </div>

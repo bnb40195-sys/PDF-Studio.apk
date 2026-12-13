@@ -237,11 +237,11 @@ export const CameraModal: React.FC<CameraModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className={`relative w-full max-w-3xl rounded-2xl overflow-hidden border ${currentTheme.borderClass} bg-slate-950 text-white shadow-2xl flex flex-col`}>
+      <div className={`relative w-full max-w-3xl rounded-2xl overflow-hidden border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} shadow-2xl flex flex-col`}>
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-slate-800 bg-slate-900/80">
+        <div className={`flex items-center justify-between px-5 py-3 border-b ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass}`}>
           <div className="flex items-center gap-2">
-            <Camera className="w-5 h-5 text-emerald-400" />
+            <Camera className={`w-5 h-5 ${currentTheme.accentTextClass}`} />
             <h3 className="font-semibold text-sm sm:text-base">الماسح الضوئي الذكي الشامل</h3>
           </div>
           <button
@@ -249,14 +249,14 @@ export const CameraModal: React.FC<CameraModalProps> = ({
               stopCamera();
               onClose();
             }}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className={`p-1.5 rounded-lg ${currentTheme.textMutedClass} ${currentTheme.mode === 'light' ? 'hover:bg-black/10' : 'hover:bg-white/10'} transition-colors`}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Mode Selector Strip */}
-        <div className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 border-b border-slate-800/80 overflow-x-auto text-xs no-scrollbar">
+        <div className={`flex items-center gap-1.5 px-4 py-2 ${currentTheme.surfaceMutedClass} border-b ${currentTheme.borderClass} overflow-x-auto text-xs no-scrollbar`}>
           {[
             { id: 'document', label: 'أوراق وملفات', icon: FileText },
             { id: 'qr-barcode', label: 'QR وباركود', icon: QrCode },
@@ -278,8 +278,8 @@ export const CameraModal: React.FC<CameraModalProps> = ({
                 }}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-medium whitespace-nowrap shrink-0 transition-all ${
                   isSelected
-                    ? 'bg-emerald-600 text-white font-bold shadow-sm'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                    ? `${currentTheme.accentClass} font-bold shadow-sm`
+                    : `${currentTheme.textMutedClass} ${currentTheme.mode === 'light' ? 'hover:bg-black/5' : 'hover:bg-white/10'}`
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -293,7 +293,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
         <div className="relative aspect-4/3 w-full bg-black flex items-center justify-center overflow-hidden">
           {error ? (
             <div className="flex flex-col items-center justify-center p-6 text-center max-w-md">
-              <AlertCircle className="w-12 h-12 text-rose-500 mb-3" />
+              <AlertCircle className="w-12 h-12 text-amber-500 mb-3" />
               <p className="text-sm text-slate-300 mb-4">{error}</p>
               <button
                 onClick={startCamera}
@@ -423,10 +423,10 @@ export const CameraModal: React.FC<CameraModalProps> = ({
         </div>
 
         {/* Footer controls */}
-        <div className="flex items-center justify-between px-6 py-4 bg-slate-900 border-t border-slate-800">
+        <div className={`flex items-center justify-between px-6 py-4 ${currentTheme.surfaceMutedClass} border-t ${currentTheme.borderClass}`}>
           <button
             onClick={toggleFacingMode}
-            className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+            className={`flex items-center gap-2 px-3 py-2 text-xs font-medium ${currentTheme.textPrimaryClass} ${currentTheme.cardBgClass} border ${currentTheme.borderClass} rounded-lg transition-colors hover:opacity-85`}
             title={t.scanner.switchCamera}
           >
             <RefreshCw className="w-4 h-4" />
@@ -436,11 +436,11 @@ export const CameraModal: React.FC<CameraModalProps> = ({
           <button
             onClick={handleCapture}
             disabled={!stream || isCapturing}
-            className="w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 flex items-center justify-center shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className={`w-14 h-14 rounded-full ${currentTheme.accentClass} active:scale-95 flex items-center justify-center shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed`}
             title={t.scanner.snapPhoto}
           >
-            <div className="w-11 h-11 rounded-full border-2 border-slate-950 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-slate-950" />
+            <div className="w-11 h-11 rounded-full border-2 border-current flex items-center justify-center">
+              <Sparkles className="w-5 h-5" />
             </div>
           </button>
 
@@ -449,7 +449,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
               stopCamera();
               onClose();
             }}
-            className="px-4 py-2 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+            className={`px-4 py-2 text-xs font-medium ${currentTheme.textMutedClass} hover:opacity-80 transition-colors`}
           >
             {t.common.cancel}
           </button>

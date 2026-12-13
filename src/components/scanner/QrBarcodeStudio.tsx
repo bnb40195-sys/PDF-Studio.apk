@@ -311,7 +311,7 @@ export const QrBarcodeStudio: React.FC = () => {
     <div className="space-y-6">
       {/* Top Navigation & External QR Path Picker */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex-1 flex items-center justify-between border-b border-slate-800 bg-slate-900/90 rounded-2xl p-1 shadow-sm">
+        <div className={`flex-1 flex items-center justify-between border ${currentTheme.borderClass} ${currentTheme.cardBgClass} rounded-2xl p-1 shadow-sm`}>
           <button
             onClick={() => {
               setActiveTab('basic');
@@ -319,8 +319,8 @@ export const QrBarcodeStudio: React.FC = () => {
             }}
             className={`flex-1 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-center transition-all ${
               activeTab === 'basic'
-                ? 'text-blue-400 border-b-2 border-blue-500 bg-blue-500/10'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                ? `${currentTheme.accentSoftBgClass} border-b-2 ${currentTheme.accentBorderClass}`
+                : `${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`
             }`}
           >
             أساسي
@@ -333,8 +333,8 @@ export const QrBarcodeStudio: React.FC = () => {
             }}
             className={`flex-1 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-center transition-all ${
               activeTab === 'social'
-                ? 'text-blue-400 border-b-2 border-blue-500 bg-blue-500/10'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                ? `${currentTheme.accentSoftBgClass} border-b-2 ${currentTheme.accentBorderClass}`
+                : `${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`
             }`}
           >
             اجتماعي
@@ -347,8 +347,8 @@ export const QrBarcodeStudio: React.FC = () => {
             }}
             className={`flex-1 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-center transition-all ${
               activeTab === 'barcode'
-                ? 'text-blue-400 border-b-2 border-blue-500 bg-blue-500/10'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                ? `${currentTheme.accentSoftBgClass} border-b-2 ${currentTheme.accentBorderClass}`
+                : `${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`
             }`}
           >
             باركود
@@ -384,12 +384,12 @@ export const QrBarcodeStudio: React.FC = () => {
                     setGeneratedDataUrl(null);
                   }
                 }}
-                className="w-full p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800/90 hover:border-slate-700 flex items-center justify-between transition-all group shadow-sm text-right"
+                className={`w-full p-4 rounded-2xl ${currentTheme.cardBgClass} border ${currentTheme.borderClass} hover:${currentTheme.accentBorderClass} flex items-center justify-between transition-all group shadow-sm text-right`}
               >
-                <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400 group-hover:bg-blue-500/20 transition-colors">
+                <div className={`p-2 rounded-xl ${currentTheme.accentSoftBgClass} transition-colors`}>
                   <Icon className="w-5 h-5" />
                 </div>
-                <span className="text-sm font-semibold text-slate-100 flex-1 mr-4">
+                <span className={`text-sm font-semibold ${currentTheme.textPrimaryClass} flex-1 mr-4`}>
                   {item.label}
                 </span>
               </button>
@@ -400,15 +400,15 @@ export const QrBarcodeStudio: React.FC = () => {
 
       {/* BASIC FORM EDITOR */}
       {activeTab === 'basic' && selectedBasic && (
-        <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className={`p-5 rounded-2xl ${currentTheme.cardBgClass} border ${currentTheme.borderClass} space-y-4`}>
+          <div className={`flex items-center justify-between pb-3 border-b ${currentTheme.borderClass}`}>
             <button
               onClick={() => setSelectedBasic(null)}
-              className="text-xs text-slate-400 hover:text-white flex items-center gap-1 font-medium"
+              className={`text-xs ${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass} flex items-center gap-1 font-medium`}
             >
               <span>← رجوع للقائمة</span>
             </button>
-            <h3 className="font-bold text-sm sm:text-base text-white">
+            <h3 className={`font-bold text-sm sm:text-base ${currentTheme.textPrimaryClass}`}>
               {selectedBasic === 'clipboard' && 'إنشاء رمز من الحافظة'}
               {selectedBasic === 'url' && 'إنشاء رمز QR لرابط (URL)'}
               {selectedBasic === 'wifi' && 'إنشاء رمز QR للاتصال بشبكة واي فاي'}
@@ -426,26 +426,26 @@ export const QrBarcodeStudio: React.FC = () => {
           {/* Form fields depending on type */}
           {(selectedBasic === 'clipboard' || selectedBasic === 'text') && (
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-400 block font-medium">النص أو المحتوى:</label>
+              <label className={`text-xs ${currentTheme.textMutedClass} block font-medium`}>النص أو المحتوى:</label>
               <textarea
                 value={formText}
                 onChange={(e) => setFormText(e.target.value)}
                 placeholder="اكتب أو الصق النص هنا..."
                 rows={4}
-                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-blue-500"
+                className={`w-full p-3 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm focus:outline-none`}
               />
             </div>
           )}
 
           {selectedBasic === 'url' && (
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-400 block font-medium">رابط الموقع (URL):</label>
+              <label className={`text-xs ${currentTheme.textMutedClass} block font-medium`}>رابط الموقع (URL):</label>
               <input
                 type="url"
                 value={formUrl}
                 onChange={(e) => setFormUrl(e.target.value)}
                 placeholder="https://example.com"
-                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-blue-500 text-left font-mono"
+                className={`w-full p-3 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm focus:outline-none text-left font-mono`}
                 dir="ltr"
               />
             </div>
@@ -454,24 +454,24 @@ export const QrBarcodeStudio: React.FC = () => {
           {selectedBasic === 'wifi' && (
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-slate-400 block font-medium mb-1">اسم الشبكة (SSID):</label>
+                <label className={`text-xs ${currentTheme.textMutedClass} block font-medium mb-1`}>اسم الشبكة (SSID):</label>
                 <input
                   type="text"
                   value={formWifiSsid}
                   onChange={(e) => setFormWifiSsid(e.target.value)}
                   placeholder="MyHomeWifi"
-                  className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-blue-500 text-left font-mono"
+                  className={`w-full p-3 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm focus:outline-none text-left font-mono`}
                   dir="ltr"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block font-medium mb-1">كلمة المرور:</label>
+                <label className={`text-xs ${currentTheme.textMutedClass} block font-medium mb-1`}>كلمة المرور:</label>
                 <input
                   type="text"
                   value={formWifiPassword}
                   onChange={(e) => setFormWifiPassword(e.target.value)}
                   placeholder="Password123"
-                  className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-blue-500 text-left font-mono"
+                  className={`w-full p-3 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm focus:outline-none text-left font-mono`}
                   dir="ltr"
                 />
               </div>
@@ -482,7 +482,7 @@ export const QrBarcodeStudio: React.FC = () => {
                     type="button"
                     onClick={() => setFormWifiType(t)}
                     className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold ${
-                      formWifiType === t ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'
+                      formWifiType === t ? currentTheme.accentClass : `${currentTheme.surfaceMutedClass} ${currentTheme.textMutedClass}`
                     }`}
                   >
                     {t === 'nopass' ? 'بدون كلمة سر' : t}
@@ -495,44 +495,44 @@ export const QrBarcodeStudio: React.FC = () => {
           {(selectedBasic === 'contact' || selectedBasic === 'my_info') && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-slate-400 block font-medium mb-1">الاسم الكامل:</label>
+                <label className={`text-xs ${currentTheme.textMutedClass} block font-medium mb-1`}>الاسم الكامل:</label>
                 <input
                   type="text"
                   value={formContactName}
                   onChange={(e) => setFormContactName(e.target.value)}
                   placeholder="محمد أحمد"
-                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs"
+                  className={`w-full p-2.5 rounded-xl border ${currentTheme.inputBgClass} text-xs`}
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block font-medium mb-1">الجهة أو الشركة:</label>
+                <label className={`text-xs ${currentTheme.textMutedClass} block font-medium mb-1`}>الجهة أو الشركة:</label>
                 <input
                   type="text"
                   value={formContactOrg}
                   onChange={(e) => setFormContactOrg(e.target.value)}
                   placeholder="مؤسسة النور"
-                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs"
+                  className={`w-full p-2.5 rounded-xl border ${currentTheme.inputBgClass} text-xs`}
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block font-medium mb-1">رقم الهاتف:</label>
+                <label className={`text-xs ${currentTheme.textMutedClass} block font-medium mb-1`}>رقم الهاتف:</label>
                 <input
                   type="tel"
                   value={formContactPhone}
                   onChange={(e) => setFormContactPhone(e.target.value)}
                   placeholder="+966500000000"
-                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs font-mono"
+                  className={`w-full p-2.5 rounded-xl border ${currentTheme.inputBgClass} text-xs font-mono`}
                   dir="ltr"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block font-medium mb-1">البريد الإلكتروني:</label>
+                <label className={`text-xs ${currentTheme.textMutedClass} block font-medium mb-1`}>البريد الإلكتروني:</label>
                 <input
                   type="email"
                   value={formContactEmail}
                   onChange={(e) => setFormContactEmail(e.target.value)}
                   placeholder="user@example.com"
-                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs font-mono"
+                  className={`w-full p-2.5 rounded-xl border ${currentTheme.inputBgClass} text-xs font-mono`}
                   dir="ltr"
                 />
               </div>
@@ -541,13 +541,13 @@ export const QrBarcodeStudio: React.FC = () => {
 
           {selectedBasic === 'phone' && (
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-400 block font-medium">رقم الهاتف:</label>
+              <label className={`text-xs ${currentTheme.textMutedClass} block font-medium`}>رقم الهاتف:</label>
               <input
                 type="tel"
                 value={formPhone}
                 onChange={(e) => setFormPhone(e.target.value)}
                 placeholder="+966 50 123 4567"
-                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm font-mono"
+                className={`w-full p-3 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm font-mono`}
                 dir="ltr"
               />
             </div>
@@ -556,34 +556,34 @@ export const QrBarcodeStudio: React.FC = () => {
           {selectedBasic === 'email' && (
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-slate-400 block font-medium mb-1">البريد الإلكتروني:</label>
+                <label className={`text-xs ${currentTheme.textMutedClass} block font-medium mb-1`}>البريد الإلكتروني:</label>
                 <input
                   type="email"
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
                   placeholder="target@company.com"
-                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs font-mono"
+                  className={`w-full p-2.5 rounded-xl border ${currentTheme.inputBgClass} text-xs font-mono`}
                   dir="ltr"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block font-medium mb-1">موضوع الرسالة:</label>
+                <label className={`text-xs ${currentTheme.textMutedClass} block font-medium mb-1`}>موضوع الرسالة:</label>
                 <input
                   type="text"
                   value={formEmailSubject}
                   onChange={(e) => setFormEmailSubject(e.target.value)}
                   placeholder="طلب استشارة أو دعم"
-                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs"
+                  className={`w-full p-2.5 rounded-xl border ${currentTheme.inputBgClass} text-xs`}
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block font-medium mb-1">نص الرسالة:</label>
+                <label className={`text-xs ${currentTheme.textMutedClass} block font-medium mb-1`}>نص الرسالة:</label>
                 <textarea
                   value={formEmailBody}
                   onChange={(e) => setFormEmailBody(e.target.value)}
                   placeholder="السلام عليكم ورحمة الله..."
                   rows={3}
-                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs"
+                  className={`w-full p-2.5 rounded-xl border ${currentTheme.inputBgClass} text-xs`}
                 />
               </div>
             </div>
@@ -591,7 +591,7 @@ export const QrBarcodeStudio: React.FC = () => {
 
           <button
             onClick={handleGenerate}
-            className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition-all"
+            className={`w-full py-3 px-4 rounded-xl ${currentTheme.accentClass} font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all`}
           >
             <Sparkles className="w-4 h-4" />
             <span>إنشاء الرمز فوراً (بدون إنترنت ⚡)</span>
@@ -604,11 +604,11 @@ export const QrBarcodeStudio: React.FC = () => {
         <div className="space-y-2.5">
           {[
             { id: 'facebook', label: 'Facebook', icon: Facebook, color: 'text-blue-500' },
-            { id: 'youtube', label: 'YouTube', icon: Youtube, color: 'text-red-500' },
+            { id: 'youtube', label: 'YouTube', icon: Youtube, color: 'text-orange-500' },
             { id: 'whatsapp', label: 'WhatsApp', icon: MessageSquare, color: 'text-emerald-500' },
-            { id: 'instagram', label: 'Instagram', icon: Instagram, color: 'text-pink-500' },
-            { id: 'twitter', label: 'Twitter', icon: Twitter, color: 'text-sky-400' },
-            { id: 'threads', label: 'مواضيع (Threads)', icon: Globe, color: 'text-slate-100' },
+            { id: 'instagram', label: 'Instagram', icon: Instagram, color: 'text-amber-500' },
+            { id: 'twitter', label: 'Twitter', icon: Twitter, color: 'text-sky-500' },
+            { id: 'threads', label: 'مواضيع (Threads)', icon: Globe, color: currentTheme.textPrimaryClass },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -619,12 +619,12 @@ export const QrBarcodeStudio: React.FC = () => {
                   setSocialValue('');
                   setGeneratedDataUrl(null);
                 }}
-                className="w-full p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800/90 hover:border-slate-700 flex items-center justify-between transition-all group shadow-sm text-right"
+                className={`w-full p-4 rounded-2xl ${currentTheme.cardBgClass} border ${currentTheme.borderClass} hover:${currentTheme.accentBorderClass} flex items-center justify-between transition-all group shadow-sm text-right`}
               >
-                <div className={`p-2 rounded-xl bg-slate-800 ${item.color} group-hover:scale-110 transition-transform`}>
+                <div className={`p-2 rounded-xl ${currentTheme.surfaceMutedClass} ${item.color} group-hover:scale-110 transition-transform`}>
                   <Icon className="w-5 h-5" />
                 </div>
-                <span className="text-sm font-semibold text-slate-100 flex-1 mr-4">
+                <span className={`text-sm font-semibold ${currentTheme.textPrimaryClass} flex-1 mr-4`}>
                   {item.label}
                 </span>
               </button>
@@ -633,29 +633,29 @@ export const QrBarcodeStudio: React.FC = () => {
         </div>
       )}
 
-      {/* SOCIAL FORM EDITOR (Matching screenshot 1, 2, 3, 4, 5, 6 UI exactly) */}
+      {/* SOCIAL FORM EDITOR */}
       {activeTab === 'social' && selectedSocial && (
-        <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-5">
+        <div className={`p-5 rounded-2xl ${currentTheme.cardBgClass} border ${currentTheme.borderClass} space-y-5`}>
           {/* Top Bar with "إنشاء" on top-left and Platform Name & Icon on top-right */}
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className={`flex items-center justify-between pb-3 border-b ${currentTheme.borderClass}`}>
             <button
               onClick={handleGenerate}
-              className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition-colors"
+              className={`px-4 py-1.5 rounded-lg ${currentTheme.accentClass} font-bold text-xs shadow-md transition-colors`}
             >
               إنشاء
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="font-bold text-sm text-white capitalize">
+              <span className={`font-bold text-sm ${currentTheme.textPrimaryClass} capitalize`}>
                 {selectedSocial === 'threads' ? 'مواضيع' : selectedSocial}
               </span>
-              <div className="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center text-blue-400">
+              <div className={`w-7 h-7 rounded-full ${currentTheme.surfaceMutedClass} flex items-center justify-center`}>
                 {selectedSocial === 'facebook' && <Facebook className="w-4 h-4 text-blue-500" />}
-                {selectedSocial === 'youtube' && <Youtube className="w-4 h-4 text-red-500" />}
+                {selectedSocial === 'youtube' && <Youtube className="w-4 h-4 text-orange-500" />}
                 {selectedSocial === 'whatsapp' && <MessageSquare className="w-4 h-4 text-emerald-500" />}
-                {selectedSocial === 'instagram' && <Instagram className="w-4 h-4 text-pink-500" />}
-                {selectedSocial === 'twitter' && <Twitter className="w-4 h-4 text-sky-400" />}
-                {selectedSocial === 'threads' && <Globe className="w-4 h-4 text-slate-100" />}
+                {selectedSocial === 'instagram' && <Instagram className="w-4 h-4 text-amber-500" />}
+                {selectedSocial === 'twitter' && <Twitter className="w-4 h-4 text-sky-500" />}
+                {selectedSocial === 'threads' && <Globe className={`w-4 h-4 ${currentTheme.textPrimaryClass}`} />}
               </div>
             </div>
           </div>
@@ -667,8 +667,8 @@ export const QrBarcodeStudio: React.FC = () => {
               onClick={() => setSocialSubMode('username')}
               className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold transition-all ${
                 socialSubMode === 'username'
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'bg-slate-800 text-slate-400 hover:text-white'
+                  ? `${currentTheme.accentClass} shadow-md`
+                  : `${currentTheme.surfaceMutedClass} ${currentTheme.textMutedClass}`
               }`}
             >
               {selectedSocial === 'facebook' && 'Facebook ID'}
@@ -684,15 +684,15 @@ export const QrBarcodeStudio: React.FC = () => {
               onClick={() => setSocialSubMode('link')}
               className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold transition-all ${
                 socialSubMode === 'link'
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'bg-slate-800 text-slate-400 hover:text-white'
+                  ? `${currentTheme.accentClass} shadow-md`
+                  : `${currentTheme.surfaceMutedClass} ${currentTheme.textMutedClass}`
               }`}
             >
               رابط
             </button>
           </div>
 
-          {/* Input Field matching dark modern card in screenshot */}
+          {/* Input Field */}
           <div className="space-y-2">
             {selectedSocial === 'whatsapp' && socialSubMode === 'username' ? (
               <div className="flex items-center gap-2">
@@ -701,7 +701,7 @@ export const QrBarcodeStudio: React.FC = () => {
                   value={socialValue}
                   onChange={(e) => setSocialValue(e.target.value)}
                   placeholder="رقم الهاتف"
-                  className="flex-1 p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-blue-500 font-mono"
+                  className={`flex-1 p-3.5 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm focus:outline-none font-mono`}
                   dir="ltr"
                 />
                 <input
@@ -709,7 +709,7 @@ export const QrBarcodeStudio: React.FC = () => {
                   value={socialCountryCode}
                   onChange={(e) => setSocialCountryCode(e.target.value)}
                   placeholder="+1"
-                  className="w-20 p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm text-center font-mono"
+                  className={`w-20 p-3.5 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm text-center font-mono`}
                   dir="ltr"
                 />
               </div>
@@ -725,7 +725,7 @@ export const QrBarcodeStudio: React.FC = () => {
                     ? 'Facebook ID' 
                     : 'اسم المستخدم'
                 }
-                className="w-full p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-blue-500"
+                className={`w-full p-3.5 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm focus:outline-none`}
                 dir={socialSubMode === 'link' ? 'ltr' : 'auto'}
               />
             )}
@@ -734,18 +734,18 @@ export const QrBarcodeStudio: React.FC = () => {
           <div className="flex items-center justify-between pt-1 text-xs">
             <button
               onClick={() => setSelectedSocial(null)}
-              className="text-slate-400 hover:text-white"
+              className={`${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass}`}
             >
               ← اختيار منصة أخرى
             </button>
-            <span className="text-[11px] text-emerald-400 font-mono">
+            <span className={`text-[11px] ${currentTheme.accentTextClass} font-mono`}>
               توليد محلي 100% بدون إنترنت
             </span>
           </div>
         </div>
       )}
 
-      {/* SECTION 3: BARCODE (EAN_8, EAN_13, UPC_E, UPC_A, CODE_39, CODE_93, CODE_128, ITF, PDF_417, CODABAR, DATA_MATRIX, AZTEC) */}
+      {/* SECTION 3: BARCODE */}
       {activeTab === 'barcode' && !selectedBarcode && (
         <div className="space-y-2.5">
           {[
@@ -769,22 +769,22 @@ export const QrBarcodeStudio: React.FC = () => {
                 else setBarcodeValue('DOCUSCAN2026');
                 setGeneratedDataUrl(null);
               }}
-              className="w-full p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800/90 hover:border-slate-700 flex items-center justify-between transition-all group shadow-sm"
+              className={`w-full p-4 rounded-2xl ${currentTheme.cardBgClass} border ${currentTheme.borderClass} hover:${currentTheme.accentBorderClass} flex items-center justify-between transition-all group shadow-sm`}
             >
               {/* Graphic barcode stripes icon on right */}
-              <div className="flex items-center gap-0.5 text-blue-400">
-                <div className="w-1 h-6 bg-blue-500 rounded-xs" />
-                <div className="w-0.5 h-6 bg-blue-500/70 rounded-xs" />
-                <div className="w-1.5 h-6 bg-blue-500 rounded-xs" />
-                <div className="w-0.5 h-6 bg-blue-500/70 rounded-xs" />
-                <div className="w-1 h-6 bg-blue-500 rounded-xs" />
+              <div className={`flex items-center gap-0.5 ${currentTheme.accentTextClass}`}>
+                <div className={`w-1 h-6 ${currentTheme.accentBarClass} rounded-xs`} />
+                <div className={`w-0.5 h-6 ${currentTheme.accentBarClass} opacity-70 rounded-xs`} />
+                <div className={`w-1.5 h-6 ${currentTheme.accentBarClass} rounded-xs`} />
+                <div className={`w-0.5 h-6 ${currentTheme.accentBarClass} opacity-70 rounded-xs`} />
+                <div className={`w-1 h-6 ${currentTheme.accentBarClass} rounded-xs`} />
               </div>
 
               <div className="text-right">
-                <span className="text-sm font-bold text-slate-100 font-mono block">
+                <span className={`text-sm font-bold ${currentTheme.textPrimaryClass} font-mono block`}>
                   {bar.label}
                 </span>
-                <span className="text-[11px] text-slate-500">
+                <span className={`text-[11px] ${currentTheme.textMutedClass}`}>
                   {bar.hint}
                 </span>
               </div>
@@ -795,33 +795,33 @@ export const QrBarcodeStudio: React.FC = () => {
 
       {/* BARCODE FORM EDITOR */}
       {activeTab === 'barcode' && selectedBarcode && (
-        <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className={`p-5 rounded-2xl ${currentTheme.cardBgClass} border ${currentTheme.borderClass} space-y-4`}>
+          <div className={`flex items-center justify-between pb-3 border-b ${currentTheme.borderClass}`}>
             <button
               onClick={() => setSelectedBarcode(null)}
-              className="text-xs text-slate-400 hover:text-white flex items-center gap-1 font-medium"
+              className={`text-xs ${currentTheme.textMutedClass} hover:${currentTheme.textPrimaryClass} flex items-center gap-1 font-medium`}
             >
               <span>← رجوع لقائمة الباركود</span>
             </button>
-            <h3 className="font-bold text-sm text-white font-mono">
+            <h3 className={`font-bold text-sm ${currentTheme.textPrimaryClass} font-mono`}>
               توليد باركود: {selectedBarcode}
             </h3>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs text-slate-400 block font-medium">قيمة أو رقم الباركود:</label>
+            <label className={`text-xs ${currentTheme.textMutedClass} block font-medium`}>قيمة أو رقم الباركود:</label>
             <input
               type="text"
               value={barcodeValue}
               onChange={(e) => setBarcodeValue(e.target.value)}
               placeholder="123456789012"
-              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm font-mono text-center tracking-widest focus:outline-none focus:border-blue-500"
+              className={`w-full p-3 rounded-xl border ${currentTheme.inputBgClass} text-xs sm:text-sm font-mono text-center tracking-widest focus:outline-none`}
             />
           </div>
 
           <button
             onClick={handleGenerate}
-            className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition-all"
+            className={`w-full py-3 px-4 rounded-xl ${currentTheme.accentClass} font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all`}
           >
             <BarcodeIcon className="w-4 h-4" />
             <span>رسم وتوليد الباركود فوراً (محلي 100%)</span>
@@ -831,7 +831,7 @@ export const QrBarcodeStudio: React.FC = () => {
 
       {/* GENERATED RESULT PREVIEW PANEL */}
       {generatedDataUrl && (
-        <div className="p-6 rounded-2xl bg-slate-950 border-2 border-blue-500/40 text-center space-y-4 shadow-2xl animate-in fade-in duration-300">
+        <div className={`p-6 rounded-2xl ${currentTheme.cardBgClass} border-2 ${currentTheme.accentBorderClass} text-center space-y-4 shadow-2xl animate-in fade-in duration-300`}>
           <div className="inline-block p-4 bg-white rounded-2xl shadow-xl">
             <img
               src={generatedDataUrl}
@@ -841,8 +841,8 @@ export const QrBarcodeStudio: React.FC = () => {
           </div>
 
           <div className="max-w-md mx-auto space-y-1 text-xs">
-            <span className="text-slate-400 block font-medium">البيانات المشفرة بالرمز:</span>
-            <p className="text-blue-300 font-mono break-all p-2 bg-slate-900 rounded-lg border border-slate-800 select-all">
+            <span className={`${currentTheme.textMutedClass} block font-medium`}>البيانات المشفرة بالرمز:</span>
+            <p className={`${currentTheme.accentTextClass} font-mono break-all p-2 ${currentTheme.surfaceMutedClass} rounded-lg border ${currentTheme.borderClass} select-all`}>
               {generatedPayload}
             </p>
           </div>
@@ -851,7 +851,7 @@ export const QrBarcodeStudio: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
             <button
               onClick={handleDownload}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition-all"
+              className={`px-4 py-2 rounded-xl ${currentTheme.accentClass} font-bold text-xs flex items-center gap-1.5 shadow-md transition-all`}
             >
               <Download className="w-4 h-4" />
               <span>تصدير كصورة PNG</span>
@@ -868,7 +868,7 @@ export const QrBarcodeStudio: React.FC = () => {
                 document.body.removeChild(a);
                 showToast('تم تصدير الرمز كصورة JPG 📥', 'success');
               }}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-md transition-all"
+              className={`px-4 py-2 rounded-xl ${currentTheme.surfaceMutedClass} ${currentTheme.accentTextClass} border ${currentTheme.borderClass} font-bold text-xs flex items-center gap-1.5 shadow-md transition-all`}
             >
               <Download className="w-4 h-4" />
               <span>تصدير كصورة JPG</span>
@@ -881,7 +881,7 @@ export const QrBarcodeStudio: React.FC = () => {
                 showToast('تم نسخ النص المشفر في الحافظة', 'success');
                 setTimeout(() => setIsCopied(false), 2000);
               }}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs flex items-center gap-1.5 transition-colors"
+              className={`px-3.5 py-2 rounded-xl ${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass} border ${currentTheme.borderClass} font-medium text-xs flex items-center gap-1.5 transition-colors`}
             >
               {isCopied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
               <span>نسخ النص</span>

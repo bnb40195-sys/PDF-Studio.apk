@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import {
   Settings,
@@ -19,7 +19,7 @@ import { QrScanResult, ScanCategory } from '../../types';
 interface LiveScannerViewProps {
   selectedCategory: ScanCategory;
   onCaptureImage: (dataUrl: string, category: ScanCategory, qrResult?: QrScanResult) => void;
-  onPickFromGallery: (files: FileList | null) => void;
+  onPickFromGallery: (files: File[]) => void | Promise<void>;
   autoStart?: boolean;
 }
 
@@ -29,8 +29,9 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
   onPickFromGallery,
   autoStart = true,
 }) => {
-  const { setActiveTab, showToast } = useApp();
+  const { setActiveTab, showToast, currentTheme } = useApp();
 
+  const mediaInputId = useId();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -43,6 +44,9 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
   const [showTips, setShowTips] = useState(true);
   const [detectedQr, setDetectedQr] = useState<QrScanResult | null>(null);
   const [isFlashEffect, setIsFlashEffect] = useState(false);
+  const [isProcessingMedia, setIsProcessingMedia] = useState(false);
+
+  const isLight = currentTheme.mode === 'light';
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -230,32 +234,43 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
     onCaptureImage(dataUrl, cat, detectedQr || undefined);
   };
 
+  const handleMediaInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const pickedFiles = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (pickedFiles.length === 0) return;
+
+    setIsProcessingMedia(true);
+    try {
+      await onPickFromGallery(pickedFiles);
+    } finally {
+      setIsProcessingMedia(false);
+    }
+  };
+
   return (
-    <div className="relative w-full min-h-[calc(100vh-8rem)] bg-[#111214] text-slate-100 flex flex-col justify-between overflow-hidden">
-      {/* Hidden gallery input */}
+    <div className={`relative w-full min-h-[calc(100vh-8rem)] ${currentTheme.bgClass} ${currentTheme.textPrimaryClass} flex flex-col justify-between overflow-hidden transition-colors duration-300`}>
+      {/* Accessible sr-only media input (works natively via label across Android WebView, iOS & Desktop) */}
       <input
+        id={mediaInputId}
         ref={galleryInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.pdf,application/pdf"
         multiple
-        className="hidden"
-        onChange={(e) => {
-          onPickFromGallery(e.target.files);
-          e.target.value = '';
-        }}
+        className="sr-only"
+        onChange={handleMediaInputChange}
       />
       <canvas ref={canvasRef} className="hidden" />
 
-      {/* 1. Top Control Bar (Gallery circle, Flashlight, Flip Camera, Settings circle) */}
+      {/* 1. Top Control Bar (Media Picker, Flashlight, Flip Camera, Settings) */}
       <div className="relative z-20 flex items-center justify-between px-5 sm:px-8 pt-4 pb-2 max-w-3xl w-full mx-auto">
-        <button
-          type="button"
-          onClick={() => galleryInputRef.current?.click()}
-          className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-slate-200 flex items-center justify-center transition-all active:scale-95"
-          title="اختيار صورة من المعرض"
+        <label
+          htmlFor={mediaInputId}
+          className={`w-10 h-10 rounded-full border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} hover:opacity-85 flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-sm`}
+          title="اختيار الوسائط (صور أو PDF)"
+          aria-label="اختيار الوسائط"
         >
           <ImageIcon className="w-5 h-5" />
-        </button>
+        </label>
 
         <div className="flex items-center gap-10 sm:gap-16">
           <button
@@ -263,8 +278,8 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
             onClick={handleToggleTorch}
             className={`w-10 h-10 rounded-full flex items-center justify-center transition-all active:scale-95 ${
               torchOn
-                ? 'text-blue-500'
-                : 'text-slate-300 hover:bg-white/10'
+                ? `${currentTheme.accentSoftBgClass}`
+                : `${currentTheme.textMutedClass} hover:opacity-80`
             }`}
             title="الفلاش / الإضاءة"
           >
@@ -274,7 +289,7 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
           <button
             type="button"
             onClick={handleFlipCamera}
-            className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-200 flex items-center justify-center transition-all active:scale-95"
+            className={`w-10 h-10 rounded-full ${currentTheme.textPrimaryClass} hover:opacity-80 flex items-center justify-center transition-all active:scale-95`}
             title="تبديل الكاميرا"
           >
             <RefreshCw className="w-5 h-5" />
@@ -284,7 +299,7 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('settings')}
-          className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-slate-200 flex items-center justify-center transition-all active:scale-95"
+          className={`w-10 h-10 rounded-full border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} hover:opacity-85 flex items-center justify-center transition-all active:scale-95 shadow-sm`}
           title="الإعدادات"
         >
           <Settings className="w-5 h-5" />
@@ -297,7 +312,7 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
           onClick={() => {
             if (!isCameraActive) startCamera(facingMode);
           }}
-          className={`relative w-64 h-64 sm:w-72 sm:h-72 bg-[#1a1b1e] overflow-hidden flex items-center justify-center shadow-2xl ${
+          className={`relative w-64 h-64 sm:w-72 sm:h-72 ${currentTheme.cardBgClass} border ${currentTheme.borderClass} overflow-hidden flex items-center justify-center shadow-2xl ${
             !isCameraActive ? 'cursor-pointer' : ''
           }`}
         >
@@ -314,25 +329,56 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
 
           {isFlashEffect && <div className="absolute inset-0 bg-white z-30 pointer-events-none" />}
 
-          {/* 4 Blue Corner Brackets */}
-          <div className="absolute top-0 left-0 w-7 h-7 border-t-[4px] border-l-[4px] border-blue-600 rounded-tl-md pointer-events-none z-20" />
-          <div className="absolute top-0 right-0 w-7 h-7 border-t-[4px] border-r-[4px] border-blue-600 rounded-tr-md pointer-events-none z-20" />
-          <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[4px] border-l-[4px] border-blue-600 rounded-bl-md pointer-events-none z-20" />
-          <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[4px] border-r-[4px] border-blue-600 rounded-br-md pointer-events-none z-20" />
+          {/* 4 Theme-Colored Corner Brackets */}
+          <div className={`absolute top-0 left-0 w-7 h-7 border-t-[4px] border-l-[4px] ${currentTheme.accentBorderClass} rounded-tl-md pointer-events-none z-20`} />
+          <div className={`absolute top-0 right-0 w-7 h-7 border-t-[4px] border-r-[4px] ${currentTheme.accentBorderClass} rounded-tr-md pointer-events-none z-20`} />
+          <div className={`absolute bottom-0 left-0 w-7 h-7 border-b-[4px] border-l-[4px] ${currentTheme.accentBorderClass} rounded-bl-md pointer-events-none z-20`} />
+          <div className={`absolute bottom-0 right-0 w-7 h-7 border-b-[4px] border-r-[4px] ${currentTheme.accentBorderClass} rounded-br-md pointer-events-none z-20`} />
 
-          {/* Sweeping Red Laser Line */}
-          <div className="absolute inset-x-3 h-[2.5px] rounded-full bg-gradient-to-r from-transparent via-red-600 to-transparent shadow-[0_0_14px_rgba(220,38,38,0.95)] animate-scan-laser pointer-events-none z-20" />
+          {/* Sweeping Laser Line */}
+          <div className={`absolute inset-x-3 h-[2.5px] rounded-full ${currentTheme.accentBarClass} opacity-90 shadow-lg animate-scan-laser pointer-events-none z-20`} />
+        </div>
+
+        {/* Direct Action Row: Pick Media / Camera Snap */}
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          <label
+            htmlFor={mediaInputId}
+            className={`px-4 py-2 rounded-full border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} hover:opacity-90 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer`}
+          >
+            <ImageIcon className={`w-4 h-4 ${currentTheme.accentTextClass}`} />
+            <span>{isProcessingMedia ? 'جاري تحميل الوسائط...' : 'إختيار الوسائط (صور / PDF)'}</span>
+          </label>
+
+          {isCameraActive ? (
+            <button
+              type="button"
+              onClick={handleSnap}
+              className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-md transition-all active:scale-95 ${currentTheme.accentClass}`}
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>التقاط وحفظ</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => startCamera(facingMode)}
+              className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-md transition-all active:scale-95 ${currentTheme.accentClass}`}
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>تشغيل الكاميرا</span>
+            </button>
+          )}
         </div>
 
         {/* Live QR Result Banner */}
         {detectedQr && (
-          <div className="mt-4 w-full max-w-md rounded-2xl bg-blue-950/85 border border-blue-500/40 p-3 flex items-center justify-between gap-3 backdrop-blur-md">
+          <div className={`mt-4 w-full max-w-md rounded-2xl ${currentTheme.cardBgClass} border ${currentTheme.accentBorderClass} p-3 flex items-center justify-between gap-3 shadow-lg`}>
             <div className="min-w-0 flex-1">
-              <span className="text-[11px] font-bold text-blue-300 flex items-center gap-1">
+              <span className={`text-[11px] font-bold ${currentTheme.accentTextClass} flex items-center gap-1`}>
                 <CheckCircle className="w-3.5 h-3.5" />
                 <span>تم فك التشفير ({detectedQr.type.toUpperCase()})</span>
               </span>
-              <p className="text-xs text-white font-mono truncate mt-0.5 select-all">
+              <p className={`text-xs ${currentTheme.textPrimaryClass} font-mono truncate mt-0.5 select-all`}>
                 {detectedQr.data}
               </p>
             </div>
@@ -343,7 +389,7 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
                   href={detectedQr.data}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white"
+                  className={`p-2 rounded-lg ${currentTheme.accentClass}`}
                   title="فتح الرابط"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -355,7 +401,7 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
                   navigator.clipboard.writeText(detectedQr.data);
                   showToast('تم نسخ البيانات', 'success');
                 }}
-                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                className={`p-2 rounded-lg border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass}`}
                 title="نسخ"
               >
                 <Copy className="w-3.5 h-3.5" />
@@ -363,7 +409,7 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
               <button
                 type="button"
                 onClick={() => setDetectedQr(null)}
-                className="p-1.5 text-slate-400 hover:text-white"
+                className={`p-1.5 ${currentTheme.textMutedClass} hover:opacity-80`}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -379,12 +425,12 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
             <button
               type="button"
               onClick={() => setShowTips(false)}
-              className="absolute left-0 top-0.5 p-1 text-slate-400 hover:text-white transition-colors"
+              className={`absolute left-0 top-0.5 p-1 ${currentTheme.textMutedClass} hover:opacity-80 transition-colors`}
               aria-label="إغلاق النصيحة"
             >
               <X className="w-4 h-4" />
             </button>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className={`text-xs ${currentTheme.textMutedClass} leading-relaxed`}>
               💡 نصائح: ١. تجنب وضع الكاميرا بشكل قريب جدًا. ٢. تأكد من أن رمز الاستجابة السريعة أو الباركود معروضًا داخل الإطار.
             </p>
           </div>
@@ -395,7 +441,7 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
           <button
             type="button"
             onClick={() => handleZoomChange(zoom + 0.25)}
-            className="p-1.5 text-slate-200 hover:text-white transition-colors"
+            className={`p-1.5 ${currentTheme.textPrimaryClass} hover:opacity-80 transition-colors`}
             title="تكبير"
           >
             <ZoomIn className="w-5 h-5" />
@@ -408,32 +454,19 @@ export const LiveScannerView: React.FC<LiveScannerViewProps> = ({
             step="0.1"
             value={zoom}
             onChange={(e) => handleZoomChange(parseFloat(e.target.value))}
-            className="flex-1 h-1 rounded-full bg-slate-600 accent-white cursor-pointer"
+            className={`flex-1 h-1.5 rounded-full ${isLight ? 'bg-slate-300 accent-slate-800' : 'bg-white/20 accent-white'} cursor-pointer`}
             aria-label="مستوى التكبير"
           />
 
           <button
             type="button"
             onClick={() => handleZoomChange(zoom - 0.25)}
-            className="p-1.5 text-slate-200 hover:text-white transition-colors"
+            className={`p-1.5 ${currentTheme.textPrimaryClass} hover:opacity-80 transition-colors`}
             title="تصغير"
           >
             <ZoomOut className="w-5 h-5" />
           </button>
         </div>
-
-        {isCameraActive && (
-          <div className="flex items-center justify-center pt-1">
-            <button
-              type="button"
-              onClick={handleSnap}
-              className="px-5 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md transition-all active:scale-95"
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>التقاط وحفظ</span>
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

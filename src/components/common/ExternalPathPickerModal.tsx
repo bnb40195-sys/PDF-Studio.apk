@@ -75,7 +75,7 @@ export const ExternalPathPickerModal: React.FC<ExternalPathPickerModalProps> = (
         {/* Header */}
         <div className={`flex items-center justify-between pb-4 border-b ${currentTheme.borderClass}`}>
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+            <div className={`w-9 h-9 rounded-xl ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} flex items-center justify-center`}>
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
@@ -119,8 +119,8 @@ export const ExternalPathPickerModal: React.FC<ExternalPathPickerModalProps> = (
 
         {/* Body */}
         <div className="py-5 space-y-4">
-          <div className={`p-5 rounded-xl border border-dashed ${currentTheme.borderClass} flex flex-col items-center text-center gap-4`}>
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
+          <div className={`p-5 rounded-xl border border-dashed ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} flex flex-col items-center text-center gap-4`}>
+            <div className={`w-12 h-12 rounded-2xl ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} flex items-center justify-center`}>
               <HardDrive className="w-6 h-6" />
             </div>
             <div>
@@ -135,7 +135,7 @@ export const ExternalPathPickerModal: React.FC<ExternalPathPickerModalProps> = (
             <button
               type="button"
               onClick={handlePickFromPhoneFileManager}
-              className="w-full px-4 py-3 text-xs sm:text-sm font-bold rounded-xl bg-blue-600 hover:bg-blue-500 text-white shadow-sm flex items-center justify-center gap-2 transition-all active:scale-95"
+              className={`w-full px-4 py-3 text-xs sm:text-sm font-bold rounded-xl ${currentTheme.accentClass} shadow-sm flex items-center justify-center gap-2 transition-all active:scale-95`}
             >
               <FolderTree className="w-4 h-4" />
               <span>تحديد مجلد من الهاتف</span>
@@ -143,9 +143,9 @@ export const ExternalPathPickerModal: React.FC<ExternalPathPickerModalProps> = (
           </div>
 
           {selectedFolderPath && (
-            <div className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-between gap-2">
+            <div className={`p-3.5 rounded-xl ${currentTheme.accentSoftBgClass} border ${currentTheme.accentBorderClass} flex items-center justify-between gap-2`}>
               <div className="min-w-0">
-                <span className="text-xs font-bold text-blue-400 block">مسار الهاتف المحدد حالياً:</span>
+                <span className={`text-xs font-bold ${currentTheme.accentTextClass} block`}>مسار الهاتف المحدد حالياً:</span>
                 <p className={`font-mono text-xs break-all mt-0.5 ${currentTheme.textPrimaryClass}`}>
                   {selectedFolderPath}
                 </p>
@@ -156,7 +156,7 @@ export const ExternalPathPickerModal: React.FC<ExternalPathPickerModalProps> = (
                   saveSelectedFolderPath('');
                   showToast('تم مسح مسار الهاتف المحفوظ', 'info');
                 }}
-                className="p-2 rounded-lg text-rose-400 hover:bg-rose-500/15 shrink-0"
+                className="p-2 rounded-lg text-amber-500 hover:bg-amber-500/15 shrink-0"
                 title="مسح المسار"
               >
                 <Trash2 className="w-4 h-4" />

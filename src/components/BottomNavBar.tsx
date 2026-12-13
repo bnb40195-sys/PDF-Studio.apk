@@ -79,19 +79,19 @@ export const BottomNavBar: React.FC = () => {
               onClick={() => setActiveTab(item.id)}
               className={`relative flex-1 min-w-0 py-2 px-1 flex flex-col items-center justify-center gap-1 transition-all ${
                 active
-                  ? 'text-blue-500'
+                  ? currentTheme.accentTextClass
                   : `${currentTheme.textMutedClass} hover:opacity-90`
               }`}
             >
               {/* Top active accent line */}
               {active && (
-                <span className="absolute top-0 inset-x-2 sm:inset-x-4 h-[2.5px] rounded-b-full bg-blue-500 shadow-[0_0_8px_#3b82f6]" />
+                <span className={`absolute top-0 inset-x-2 sm:inset-x-4 h-[2.5px] rounded-b-full ${currentTheme.accentBarClass}`} />
               )}
 
               <div className="relative flex items-center justify-center">
                 <Icon className={`w-5 h-5 ${active ? 'scale-105' : ''} transition-transform`} />
                 {item.badge !== undefined && (
-                  <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 text-white text-[9px] font-mono font-bold flex items-center justify-center">
+                  <span className={`absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full ${currentTheme.accentClass} text-[9px] font-mono font-bold flex items-center justify-center`}>
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}

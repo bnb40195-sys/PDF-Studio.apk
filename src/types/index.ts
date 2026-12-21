@@ -248,6 +248,19 @@ export interface PdfDocumentState {
   orientation: 'portrait' | 'landscape';
 }
 
+export type ExternalOpenPreference = 'ask' | 'viewer' | 'scanner' | 'qr';
+
+export interface IncomingExternalPayload {
+  id: string;
+  source: 'android' | 'launch-queue' | 'share-target' | 'url' | 'manual';
+  files: File[];
+  text?: string;
+  title?: string;
+  url?: string;
+  detectedQr?: QrScanResult | null;
+  primaryKind: 'pdf' | 'office' | 'image' | 'qr-image' | 'qr-text' | 'mixed';
+}
+
 export interface AppSettings {
   language: Language;
   themeId: BackgroundThemeId;
@@ -256,6 +269,7 @@ export interface AppSettings {
   pdfQuality: 'high' | 'medium' | 'compact';
   autoEnhanceScans: boolean;
   includeTimestampWatermark: boolean;
+  externalOpenPreference?: ExternalOpenPreference;
 }
 
 export interface ToastMessage {

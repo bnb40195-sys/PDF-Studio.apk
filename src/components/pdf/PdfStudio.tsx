@@ -123,6 +123,8 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
     storedDocuments,
     deleteFromArchive,
     showToast,
+    externalDocForHub,
+    clearExternalDocForHub,
   } = useApp();
 
   const [activeSubTab, setActiveSubTab] = useState<PdfStudioSubTab>(initialSubTab);
@@ -292,8 +294,61 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ initialSubTab = 'viewer' }
 
     if (added.length === 1 && added[0].format === 'PDF') {
       await handleOpenDocument(added[0]);
+    } else if (added.length === 1 && added[0].format === 'TXT') {
+      setPreviewTextDoc(added[0]);
     }
   };
+
+  // Ingest files arriving from external "Open with" / Share intents
+  useEffect(() => {
+    if (!externalDocForHub || externalDocForHub.files.length === 0) return;
+    const incomingFiles = externalDocForHub.files;
+    clearExternalDocForHub();
+
+    void (async () => {
+      const added: HubDocument[] = [];
+      for (const file of incomingFiles) {
+        const format = detectFormat(file.name, file.type);
+        const arrayBuffer = await file.arrayBuffer();
+        const blob = new Blob([arrayBuffer], { type: file.type || 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+
+        let textContent: string | undefined;
+        if (format === 'TXT') {
+          try {
+            textContent = await file.text();
+          } catch {
+            textContent = undefined;
+          }
+        }
+
+        added.push({
+          id: `ext_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name,
+          format,
+          size: file.size,
+          createdAt: file.lastModified || Date.now(),
+          favorite: false,
+          url,
+          arrayBuffer,
+          textContent,
+          source: 'local',
+        });
+      }
+
+      if (added.length > 0) {
+        setLocalDocs((prev) => [...added, ...prev]);
+        setActiveSubTab('viewer');
+        setViewMode('hub');
+        setHubFilter('ALL');
+        showToast(`تم فتح ${added.length} ملف من مصدر خارجي`, 'success');
+
+        if (added.length === 1) {
+          await handleOpenDocument(added[0]);
+        }
+      }
+    })();
+  }, [externalDocForHub, clearExternalDocForHub]);
 
   const handleCategorySelect = (filter: HubFilter) => {
     setHubFilter(filter);

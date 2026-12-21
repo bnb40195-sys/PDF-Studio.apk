@@ -7,16 +7,23 @@ import {
   Check,
   Smartphone,
   FolderOpen,
+  ExternalLink,
+  QrCode,
+  FileUp,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Language, BackgroundThemeId } from '../../types';
+import { Language, BackgroundThemeId, ExternalOpenPreference } from '../../types';
 import { backgroundThemes } from '../../utils/themes';
 import { ExternalPathPickerModal } from '../common/ExternalPathPickerModal';
+import { PWAInstallButton } from '../common/PWAInstallButton';
+import { buildExternalPayload } from '../../utils/externalIntent';
 
 export const SettingsView: React.FC = () => {
-  const { settings, updateSettings, currentTheme, t, showToast } = useApp();
+  const { settings, updateSettings, currentTheme, t, showToast, receiveExternalPayload } = useApp();
 
   const [showPhonePathModal, setShowPhonePathModal] = React.useState(false);
+  const [externalQrInput, setExternalQrInput] = React.useState('');
+  const externalFileInputId = React.useId();
   const [phonePath, setPhonePath] = React.useState<string>(() => {
     try {
       return localStorage.getItem('docuscan_default_phone_path') || '';
@@ -47,6 +54,7 @@ export const SettingsView: React.FC = () => {
       pdfQuality: 'high',
       autoEnhanceScans: true,
       includeTimestampWatermark: true,
+      externalOpenPreference: 'ask',
     });
     showToast('تمت استعادة الإعدادات الافتراضية بنجاح', 'info');
   };
@@ -281,6 +289,148 @@ export const SettingsView: React.FC = () => {
             <span className={`font-mono ${currentTheme.accentTextClass} truncate`}>{phonePath}</span>
           </div>
         )}
+      </div>
+
+      {/* 5. External Open With ("فتح باستخدام") & PWA Install */}
+      <div className={`p-6 rounded-2xl border ${currentTheme.borderClass} ${currentTheme.cardBgClass} space-y-5`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className={`w-10 h-10 rounded-xl ${currentTheme.accentSoftBgClass} flex items-center justify-center shrink-0`}>
+              <ExternalLink className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className={`text-base font-bold ${currentTheme.textPrimaryClass}`}>
+                الفتح من مصدر خارجي (فتح باستخدام)
+              </h2>
+              <p className={`text-xs ${currentTheme.textMutedClass}`}>
+                فتح ملفات PDF والمستندات والصور ورموز QR مباشرة من مدير الملفات أو المشاركة الخارجية
+              </p>
+            </div>
+          </div>
+
+          <PWAInstallButton />
+        </div>
+
+        {/* Supported types */}
+        <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+          {['PDF', 'Word / Excel / PPT', 'TXT / CSV', 'صور وQR', 'روابط ونصوص'].map((badge) => (
+            <span
+              key={badge}
+              className={`px-2.5 py-1 rounded-lg border ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} ${currentTheme.textPrimaryClass}`}
+            >
+              {badge}
+            </span>
+          ))}
+        </div>
+
+        {/* Default action ("تذكر اختياري") */}
+        <div className="space-y-2">
+          <label className={`text-xs font-semibold ${currentTheme.textMutedClass} block`}>
+            الإجراء الافتراضي عند الفتح من تطبيق خارجي (تذكر اختياري):
+          </label>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {([
+              { id: 'ask', label: 'اسألني دائماً', sub: 'إظهار قائمة فتح باستخدام' },
+              { id: 'viewer', label: 'عارض PDF', sub: 'للملفات والمستندات' },
+              { id: 'scanner', label: 'الماسح الضوئي', sub: 'للصور والفحص وOCR' },
+              { id: 'qr', label: 'استوديو QR', sub: 'للرموز والروابط' },
+            ] as Array<{ id: ExternalOpenPreference; label: string; sub: string }>).map((opt) => {
+              const selected = (settings.externalOpenPreference || 'ask') === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    updateSettings({ externalOpenPreference: opt.id });
+                    showToast('تم حفظ تفضيل الفتح الخارجي', 'success');
+                  }}
+                  className={`p-3 rounded-xl border text-right transition-all ${
+                    selected
+                      ? `${currentTheme.accentBorderClass} ${currentTheme.accentSoftBgClass} ring-2`
+                      : idleTileSurface
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-xs font-bold ${currentTheme.textPrimaryClass}`}>
+                      {opt.label}
+                    </span>
+                    {selected && <Check className={`w-3.5 h-3.5 ${currentTheme.accentTextClass} shrink-0`} />}
+                  </div>
+                  <span className={`text-[10px] block mt-0.5 ${currentTheme.textMutedClass}`}>
+                    {opt.sub}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Manual external file or QR link launcher */}
+        <div className={`p-4 rounded-xl border border-dashed ${currentTheme.borderClass} ${currentTheme.surfaceMutedClass} space-y-3`}>
+          <p className={`text-xs font-semibold ${currentTheme.textPrimaryClass}`}>
+            فتح ملف أو رابط QR من مصدر خارجي الآن:
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <input
+              type="text"
+              value={externalQrInput}
+              onChange={(e) => setExternalQrInput(e.target.value)}
+              placeholder="ألصق رابطاً أو نص QR أو WiFi هنا..."
+              className={`flex-1 px-3 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none ${inputSurface}`}
+            />
+
+            <button
+              type="button"
+              onClick={async () => {
+                if (!externalQrInput.trim()) {
+                  showToast('يرجى إدخال رابط أو محتوى QR أولاً', 'warning');
+                  return;
+                }
+                const payload = await buildExternalPayload({
+                  source: 'manual',
+                  text: externalQrInput.trim(),
+                });
+                if (payload) {
+                  setExternalQrInput('');
+                  receiveExternalPayload(payload, true);
+                }
+              }}
+              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 ${currentTheme.accentClass}`}
+            >
+              <QrCode className="w-4 h-4" />
+              <span>فتح باستخدام</span>
+            </button>
+
+            <input
+              id={externalFileInputId}
+              type="file"
+              accept="application/pdf,.pdf,image/*,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+              multiple
+              className="sr-only"
+              onChange={async (e) => {
+                const picked = e.target.files ? Array.from(e.target.files) : [];
+                e.target.value = '';
+                if (picked.length === 0) return;
+                const payload = await buildExternalPayload({
+                  source: 'manual',
+                  files: picked,
+                });
+                if (payload) {
+                  receiveExternalPayload(payload, true);
+                }
+              }}
+            />
+
+            <label
+              htmlFor={externalFileInputId}
+              className={`px-4 py-2 rounded-xl text-xs font-bold border ${currentTheme.borderClass} ${currentTheme.cardBgClass} ${currentTheme.textPrimaryClass} hover:opacity-90 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer`}
+            >
+              <FileUp className={`w-4 h-4 ${currentTheme.accentTextClass}`} />
+              <span>اختر ملفاً</span>
+            </label>
+          </div>
+        </div>
       </div>
 
       {/* Footer Reset */}

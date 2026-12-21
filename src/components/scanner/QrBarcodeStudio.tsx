@@ -69,7 +69,7 @@ export type BarcodeFormatType =
   | 'codabar';
 
 export const QrBarcodeStudio: React.FC = () => {
-  const { currentTheme, showToast, saveToArchive } = useApp();
+  const { currentTheme, showToast, saveToArchive, externalQrForStudio, clearExternalQrForStudio } = useApp();
 
   const [activeTab, setActiveTab] = useState<GeneratorTab>('basic');
   const [selectedBasic, setSelectedBasic] = useState<BasicCodeType | null>(null);
@@ -115,6 +115,48 @@ export const QrBarcodeStudio: React.FC = () => {
 
   const barcodeSvgRef = useRef<SVGSVGElement>(null);
   const qrCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Consume external QR payload (from Android "Open with", Share sheet, deep link, or URL)
+  useEffect(() => {
+    if (!externalQrForStudio) return;
+    const { data, type } = externalQrForStudio;
+    clearExternalQrForStudio();
+
+    setActiveTab('basic');
+    setSelectedSocial(null);
+    setSelectedBarcode(null);
+
+    if (type === 'url') {
+      setSelectedBasic('url');
+      setFormUrl(data);
+    } else if (type === 'email') {
+      setSelectedBasic('email');
+      setFormEmail(data.replace(/^mailto:/i, '').split('?')[0] || '');
+    } else if (type === 'phone') {
+      setSelectedBasic('phone');
+      setFormPhone(data.replace(/^tel:/i, ''));
+    } else if (type === 'wifi') {
+      setSelectedBasic('wifi');
+      const ssidMatch = data.match(/S:([^;]*)/i);
+      const passMatch = data.match(/P:([^;]*)/i);
+      const typeMatch = data.match(/T:([^;]*)/i);
+      if (ssidMatch) setFormWifiSsid(ssidMatch[1]);
+      if (passMatch) setFormWifiPassword(passMatch[1]);
+      if (typeMatch && (typeMatch[1] === 'WPA' || typeMatch[1] === 'WEP' || typeMatch[1] === 'nopass')) {
+        setFormWifiType(typeMatch[1]);
+      }
+    } else {
+      setSelectedBasic('text');
+      setFormText(data);
+    }
+
+    setGeneratedPayload(data);
+    void QRCode.toDataURL(data, { width: 320, margin: 2 }).then((url) => {
+      setGeneratedDataUrl(url);
+    }).catch(() => {
+      setGeneratedDataUrl(null);
+    });
+  }, [externalQrForStudio, clearExternalQrForStudio]);
 
   // Paste from clipboard helper
   const handlePasteClipboard = async () => {

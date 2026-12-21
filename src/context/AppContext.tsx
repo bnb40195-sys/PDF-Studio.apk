@@ -1,16 +1,24 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { 
-  Language, 
-  BackgroundThemeId, 
   AppSettings, 
   ScannedPage, 
   ToastMessage,
   BackgroundTheme,
   AppTab,
-  PdfDocumentState
+  PdfDocumentState,
+  IncomingExternalPayload,
+  ExternalOpenPreference,
+  QrScanResult
 } from '../types';
 import { translations } from '../locales/translations';
 import { getThemeById } from '../utils/themes';
+import {
+  consumeAndroidPendingIntent,
+  consumeSharedTargetCache,
+  consumeUrlQueryIntent,
+  isPdfFile,
+  registerLaunchQueueHandler,
+} from '../utils/externalIntent';
 
 interface AppContextType {
   activeTab: AppTab;
@@ -41,6 +49,19 @@ interface AppContextType {
   saveToArchive: (doc: Omit<import('../types').StoredDocument, 'id' | 'timestamp'>) => void;
   deleteFromArchive: (id: string) => void;
   clearArchive: () => void;
+  pendingExternalPayload: IncomingExternalPayload | null;
+  setPendingExternalPayload: (payload: IncomingExternalPayload | null) => void;
+  receiveExternalPayload: (payload: IncomingExternalPayload, forceChooser?: boolean) => void;
+  dispatchExternalPayload: (
+    payload: IncomingExternalPayload,
+    target: Exclude<ExternalOpenPreference, 'ask'>
+  ) => Promise<void>;
+  externalDocForHub: { id: string; files: File[] } | null;
+  clearExternalDocForHub: () => void;
+  externalScanFiles: { id: string; files: File[]; detectedQr?: QrScanResult | null } | null;
+  clearExternalScanFiles: () => void;
+  externalQrForStudio: { id: string; data: string; type: QrScanResult['type'] } | null;
+  clearExternalQrForStudio: () => void;
 }
 
 const defaultSettings: AppSettings = {
@@ -51,6 +72,7 @@ const defaultSettings: AppSettings = {
   pdfQuality: 'high',
   autoEnhanceScans: true,
   includeTimestampWatermark: true,
+  externalOpenPreference: 'ask',
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -68,6 +90,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return defaultSettings;
   });
 
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
   const [scannedPages, setScannedPages] = useState<ScannedPage[]>([]);
   const [openedPdf, setOpenedPdf] = useState<{
     name: string;
@@ -78,6 +105,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [prefilledDocFromAi, setPrefilledDocFromAi] = useState<PdfDocumentState | null>(null);
+
+  // External open / "Open with" (فتح باستخدام) state
+  const [pendingExternalPayload, setPendingExternalPayload] = useState<IncomingExternalPayload | null>(null);
+  const [externalDocForHub, setExternalDocForHub] = useState<{ id: string; files: File[] } | null>(null);
+  const [externalScanFiles, setExternalScanFiles] = useState<{
+    id: string;
+    files: File[];
+    detectedQr?: QrScanResult | null;
+  } | null>(null);
+  const [externalQrForStudio, setExternalQrForStudio] = useState<{
+    id: string;
+    data: string;
+    type: QrScanResult['type'];
+  } | null>(null);
 
   // Update HTML dir and lang attributes when language changes
   useEffect(() => {
@@ -99,17 +140,180 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings(prev => ({ ...prev, ...newSettings }));
   };
 
-  const showToast = (text: string, type: ToastMessage['type'] = 'info') => {
+  const showToast = useCallback((text: string, type: ToastMessage['type'] = 'info') => {
     const id = `${Date.now()}_${Math.random()}`;
     setToasts(prev => [...prev, { id, text, type }]);
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
     }, 4000);
-  };
+  }, []);
 
   const dismissToast = (id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
   };
+
+  const dispatchExternalPayload = useCallback(async (
+    payload: IncomingExternalPayload,
+    target: Exclude<ExternalOpenPreference, 'ask'>
+  ) => {
+    setPendingExternalPayload(null);
+
+    if (target === 'viewer') {
+      const pdfFile = payload.files.find(isPdfFile);
+      if (pdfFile) {
+        try {
+          const arrayBuffer = await pdfFile.arrayBuffer();
+          const blob = new Blob([arrayBuffer], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          setOpenedPdf({
+            name: pdfFile.name,
+            size: pdfFile.size,
+            url,
+            arrayBuffer,
+          });
+          setActiveTab('viewer');
+          showToast(`تم فتح ملف PDF خارجي: ${pdfFile.name}`, 'success');
+          return;
+        } catch {
+          showToast('تعذر فتح ملف PDF الخارجي', 'error');
+          return;
+        }
+      }
+
+      if (payload.files.length > 0) {
+        setExternalDocForHub({ id: payload.id, files: payload.files });
+        setActiveTab('pdf-studio');
+        showToast(`تم استيراد ${payload.files.length} ملف إلى قسم الملفات`, 'success');
+        return;
+      }
+
+      if (payload.detectedQr) {
+        setExternalQrForStudio({
+          id: payload.id,
+          data: payload.detectedQr.data,
+          type: payload.detectedQr.type,
+        });
+        setActiveTab('qr-studio');
+        return;
+      }
+    }
+
+    if (target === 'qr') {
+      if (payload.detectedQr) {
+        setExternalQrForStudio({
+          id: payload.id,
+          data: payload.detectedQr.data,
+          type: payload.detectedQr.type,
+        });
+        setActiveTab('qr-studio');
+        showToast('تم فتح رمز QR من مصدر خارجي بنجاح', 'success');
+        return;
+      }
+
+      if (payload.files.length > 0) {
+        setExternalScanFiles({
+          id: payload.id,
+          files: payload.files,
+          detectedQr: payload.detectedQr || null,
+        });
+        setActiveTab('scanner');
+        showToast('تم إرسال الملف للماسح لقراءة الرمز', 'info');
+        return;
+      }
+    }
+
+    // Default: scanner
+    if (payload.files.length > 0) {
+      setExternalScanFiles({
+        id: payload.id,
+        files: payload.files,
+        detectedQr: payload.detectedQr || null,
+      });
+      setActiveTab('scanner');
+      showToast(`تم فتح ${payload.files.length} ملف في الماسح الضوئي`, 'success');
+      return;
+    }
+
+    if (payload.detectedQr) {
+      setExternalQrForStudio({
+        id: payload.id,
+        data: payload.detectedQr.data,
+        type: payload.detectedQr.type,
+      });
+      setActiveTab('qr-studio');
+      showToast('تم استلام بيانات QR خارجية', 'success');
+    }
+  }, [showToast]);
+
+  const receiveExternalPayload = useCallback((
+    payload: IncomingExternalPayload,
+    forceChooser = false
+  ) => {
+    const pref = settingsRef.current.externalOpenPreference || 'ask';
+
+    if (!forceChooser && pref !== 'ask') {
+      // Honor remembered user preference
+      if (pref === 'viewer' && payload.primaryKind === 'qr-text') {
+        void dispatchExternalPayload(payload, 'qr');
+        return;
+      }
+      if (pref === 'qr' && (payload.primaryKind === 'pdf' || payload.primaryKind === 'office')) {
+        void dispatchExternalPayload(payload, 'viewer');
+        return;
+      }
+      void dispatchExternalPayload(payload, pref);
+      return;
+    }
+
+    setPendingExternalPayload(payload);
+  }, [dispatchExternalPayload]);
+
+  // Listen to ALL external open sources on mount
+  useEffect(() => {
+    let active = true;
+
+    const checkAllSources = async () => {
+      const fromAndroid = await consumeAndroidPendingIntent();
+      if (active && fromAndroid) {
+        receiveExternalPayload(fromAndroid);
+        return;
+      }
+
+      const fromShare = await consumeSharedTargetCache();
+      if (active && fromShare) {
+        receiveExternalPayload(fromShare);
+        return;
+      }
+
+      const fromUrl = await consumeUrlQueryIntent();
+      if (active && fromUrl) {
+        receiveExternalPayload(fromUrl);
+      }
+    };
+
+    void checkAllSources();
+
+    registerLaunchQueueHandler((payload) => {
+      if (active) receiveExternalPayload(payload);
+    });
+
+    const handleAndroidEvent = async () => {
+      const fromAndroid = await consumeAndroidPendingIntent();
+      if (active && fromAndroid) {
+        receiveExternalPayload(fromAndroid);
+      }
+    };
+
+    window.addEventListener('docuscan:external-open', handleAndroidEvent);
+    return () => {
+      active = false;
+      window.removeEventListener('docuscan:external-open', handleAndroidEvent);
+    };
+  }, [receiveExternalPayload]);
+
+  const clearExternalDocForHub = useCallback(() => setExternalDocForHub(null), []);
+  const clearExternalScanFiles = useCallback(() => setExternalScanFiles(null), []);
+  const clearExternalQrForStudio = useCallback(() => setExternalQrForStudio(null), []);
 
   const addScannedPages = (newPages: ScannedPage[]) => {
     setScannedPages(prev => [...prev, ...newPages]);
@@ -210,6 +414,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         saveToArchive,
         deleteFromArchive,
         clearArchive,
+        pendingExternalPayload,
+        setPendingExternalPayload,
+        receiveExternalPayload,
+        dispatchExternalPayload,
+        externalDocForHub,
+        clearExternalDocForHub,
+        externalScanFiles,
+        clearExternalScanFiles,
+        externalQrForStudio,
+        clearExternalQrForStudio,
       }}
     >
       {children}

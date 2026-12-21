@@ -13,6 +13,7 @@ import { PdfStudio } from './components/pdf/PdfStudio';
 import { SettingsView } from './components/settings/SettingsView';
 import { HelpCenter } from './components/help/HelpCenter';
 import { ToastContainer } from './components/ui/ToastContainer';
+import { ExternalOpenChooserModal } from './components/common/ExternalOpenChooserModal';
 
 const MainLayout: React.FC = () => {
   const { activeTab, currentTheme } = useApp();
@@ -55,6 +56,9 @@ const MainLayout: React.FC = () => {
 
       {/* Bottom Navigation Bar */}
       <BottomNavBar />
+
+      {/* External Open With Chooser Modal */}
+      <ExternalOpenChooserModal />
 
       {/* Toast Feedback Messages */}
       <ToastContainer />

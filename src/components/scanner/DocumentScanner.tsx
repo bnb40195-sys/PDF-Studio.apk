@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import {
   RotateCw,
@@ -44,7 +44,9 @@ export const DocumentScanner: React.FC = () => {
     settings,
     saveToArchive,
     setOpenedPdf,
-    setActiveTab
+    setActiveTab,
+    externalScanFiles,
+    clearExternalScanFiles
   } = useApp();
 
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
@@ -264,6 +266,18 @@ export const DocumentScanner: React.FC = () => {
       showToast('يرجى اختيار صور أو ملفات PDF صالحة', 'warning');
     }
   };
+
+  // Automatically process files passed from external "Open with" / Share intents
+  useEffect(() => {
+    if (!externalScanFiles || externalScanFiles.files.length === 0) return;
+    const filesToProcess = externalScanFiles.files;
+    clearExternalScanFiles();
+
+    void (async () => {
+      await handleFileUpload(filesToProcess);
+      setTimeout(() => scrollToWorkspace(), 180);
+    })();
+  }, [externalScanFiles, clearExternalScanFiles]);
 
   // Switch filter for the currently active page
   const handleFilterChange = async (filter: ScanFilterType) => {
